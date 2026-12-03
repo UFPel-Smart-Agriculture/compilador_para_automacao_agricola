@@ -1,0 +1,117 @@
+/**
+ * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ *
+ * Exemplos prontos para a sala de aula. Cada degrau é descrito de forma compacta:
+ *   l: linhas; cada linha = { c: ['NA X0', 'NF X1', ...], de: coluna inicial (padrão 0), s: 'OUT Y0' | 'TMR T0 50' | 'CNT C0 5' ... }
+ *   v: ligações verticais [[linha, coluna], ...] (lado direito da célula liga à linha de baixo)
+ * As linhas com saída recebem fio automático até a coluna de saída.
+ */
+
+'use strict';
+
+const Exemplos = (() => {
+    const L = (typeof Ladder !== 'undefined') ? Ladder : require('./ladder.js'); // eslint-disable-line no-undef
+
+    function celula(txt) {
+        const p = String(txt).trim().split(/\s+/);
+        if (p[0] === '-') return { t: 'H' };
+        const c = { t: p[0], op: p[1] };
+        if (p[0] === 'TMR' || p[0] === 'CNT') c.k = Number(p[2]);
+        return c;
+    }
+
+    function degrau(spec) {
+        const d = L.degrauVazio(spec.l.length);
+        d.comentario = spec.com || '';
+        spec.l.forEach((lin, r) => {
+            const de = lin.de || 0;
+            (lin.c || []).forEach((t, i) => { d.linhas[r][de + i] = celula(t); });
+            if (lin.s) {
+                for (let c = de + (lin.c || []).length; c < L.NC - 1; c++) d.linhas[r][c] = { t: 'H' };
+                d.linhas[r][L.NC - 1] = celula(lin.s);
+            }
+        });
+        (spec.v || []).forEach(([r, c]) => { d.v[r][c] = true; });
+        return d;
+    }
+
+    function projeto(def) {
+        const p = L.novoProjeto();
+        p.nome = def.nome; p.descricao = def.descricao; p.rotulos = Object.assign({}, def.rotulos);
+        p.degraus = def.degraus.map(degrau);
+        return L.normalizarProjeto(JSON.parse(JSON.stringify(p)));
+    }
+
+    const LISTA = [
+        {
+            id: 'selo', icone: '🔁', nome: 'Partida direta com selo',
+            descricao: 'Botão liga (X000) e desliga (X001) comandando um motor (Y000). O contato Y000 em paralelo com o botão liga mantém o motor ligado depois que o botão é solto (selo).',
+            pulso: true,
+            rotulos: { X000: 'Botão liga', X001: 'Botão desliga', Y000: 'Contator motor', Y001: 'Sinaleiro ligado' },
+            degraus: [
+                { com: 'Partida com selo: liga em X000, desliga em X001', l: [{ c: ['NA X0', 'NF X1'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] },
+                { com: 'Sinaleiro acompanha o motor', l: [{ c: ['NA Y0'], s: 'OUT Y1' }] }
+            ]
+        },
+        {
+            id: 'setrst', icone: '🎚️', nome: 'Liga e desliga com SET e RST',
+            descricao: 'A mesma partida, agora com SET e RST: a saída fica ligada até alguém mandar desligar, sem precisar de selo.',
+            pulso: true,
+            rotulos: { X000: 'Botão liga', X001: 'Botão desliga', Y000: 'Bomba' },
+            degraus: [
+                { com: 'Liga a bomba', l: [{ c: ['NA X0'], s: 'SET Y0' }] },
+                { com: 'Desliga a bomba', l: [{ c: ['NA X1'], s: 'RST Y0' }] }
+            ]
+        },
+        {
+            id: 'atraso', icone: '⏱️', nome: 'Liga com atraso (temporizador)',
+            descricao: 'Ao ligar a chave X000, o temporizador T0 conta 3 s (K30 × 100 ms) e só então liga o ventilador Y000.',
+            pulso: false,
+            rotulos: { X000: 'Chave liga', T0: 'Atraso 3 s', Y000: 'Ventilador' },
+            degraus: [
+                { com: 'Conta 3 s enquanto a chave estiver ligada', l: [{ c: ['NA X0'], s: 'TMR T0 30' }] },
+                { com: 'Ventilador liga quando o tempo termina', l: [{ c: ['NA T0'], s: 'OUT Y0' }] }
+            ]
+        },
+        {
+            id: 'pisca', icone: '💡', nome: 'Pisca-pisca com dois temporizadores',
+            descricao: 'Com a chave X000 ligada, a lâmpada Y000 fica 0,5 s apagada e 0,5 s acesa, sem parar. T1 reinicia T0 no fim de cada ciclo.',
+            pulso: false,
+            rotulos: { X000: 'Chave pisca', T0: 'Tempo apagada', T1: 'Tempo acesa', Y000: 'Lâmpada' },
+            degraus: [
+                { com: 'T0: tempo apagada (0,5 s)', l: [{ c: ['NA X0', 'NF T1'], s: 'TMR T0 5' }] },
+                { com: 'T1: tempo acesa (0,5 s)', l: [{ c: ['NA T0'], s: 'TMR T1 5' }] },
+                { com: 'Lâmpada acesa enquanto T1 conta', l: [{ c: ['NA T0'], s: 'OUT Y0' }] }
+            ]
+        },
+        {
+            id: 'contador', icone: '📦', nome: 'Contador de peças',
+            descricao: 'Cada peça que passa no sensor X000 soma 1 em C0. Na 5ª peça, a lâmpada "caixa cheia" (Y000) acende. O botão X001 zera a contagem.',
+            pulso: true,
+            rotulos: { X000: 'Sensor de peça', X001: 'Botão zerar', C0: 'Peças na caixa', Y000: 'Caixa cheia' },
+            degraus: [
+                { com: 'Conta as peças (5 por caixa)', l: [{ c: ['NA X0'], s: 'CNT C0 5' }] },
+                { com: 'Avisa caixa cheia', l: [{ c: ['NA C0'], s: 'OUT Y0' }] },
+                { com: 'Zera a contagem', l: [{ c: ['NA X1'], s: 'RST C0' }] }
+            ]
+        },
+        {
+            id: 'semaforo', icone: '🚦', nome: 'Semáforo',
+            descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
+            pulso: false,
+            rotulos: { X000: 'Chave liga', T0: 'Tempo verde', T1: 'Tempo amarelo', T2: 'Tempo vermelho', Y000: 'Verde', Y001: 'Amarelo', Y002: 'Vermelho' },
+            degraus: [
+                { com: 'Temporizadores em cascata; T2 reinicia o ciclo', l: [{ c: ['NA X0', 'NF T2'], s: 'TMR T0 50' }] },
+                { l: [{ c: ['NA T0'], s: 'TMR T1 20' }] },
+                { l: [{ c: ['NA T1'], s: 'TMR T2 50' }] },
+                { com: 'Lâmpadas', l: [{ c: ['NA X0', 'NF T0'], s: 'OUT Y0' }] },
+                { l: [{ c: ['NA T0', 'NF T1'], s: 'OUT Y1' }] },
+                { l: [{ c: ['NA T1'], s: 'OUT Y2' }] }
+            ]
+        }
+    ];
+
+    return { LISTA, projeto: (id) => { const d = LISTA.find((e) => e.id === id); return d ? projeto(d) : null; }, degrau };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Exemplos;

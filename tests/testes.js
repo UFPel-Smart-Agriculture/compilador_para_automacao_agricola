@@ -1,0 +1,194 @@
+/**
+ * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ *
+ * Testes automáticos do núcleo (ladder → lista de instruções), do simulador, dos exemplos, da importação
+ * de arquivos antigos e do jogo. Rodam no Node (node tests/testes.js) ou no navegador (tests/testes.html).
+ */
+
+'use strict';
+
+let L, S, EX, J;
+if (typeof module !== 'undefined' && typeof window === 'undefined') {
+    global.Ladder = L = require('../js/ladder.js');
+    S = require('../js/simulador.js');
+    EX = require('../js/exemplos.js');
+    J = require('../js/jogo.js');
+} else {
+    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; // eslint-disable-line no-undef
+}
+
+const TESTES = [];
+function teste(nome, f) { TESTES.push({ nome, f }); }
+function ok(c, msg) { if (!c) throw new Error(msg || 'condição falsa'); }
+function igual(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || ''} esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`); }
+
+const NC = L.NC;
+/** Monta um projeto a partir da descrição compacta dos exemplos. */
+function proj(...degraus) { const p = L.novoProjeto(); p.degraus = degraus.map((d) => EX.degrau(d)); return p; }
+const il = (p) => L.compilar(p).lista.map((i) => `${i.op}${i.a ? ' ' + i.a : ''}${i.k != null ? ' K' + i.k : ''}`);
+function rodar(p, passos, dt, antes) {
+    const c = L.compilar(p);
+    ok(!c.erros.length, 'programa com erro: ' + JSON.stringify(c.erros));
+    const s = S.novo(c.lista);
+    for (let i = 0; i < passos; i++) { if (antes) antes(s, i); S.varrer(s, dt); }
+    return s;
+}
+
+// ---------------------------------------------------------------- dispositivos
+teste('Operandos: normaliza e valida (X/Y octais, faixas de M, T, C)', () => {
+    igual(L.normalizar('x1'), 'X001'); igual(L.normalizar(' Y 10 '), 'Y010'); igual(L.normalizar('m0010'), 'M10');
+    igual(L.normalizar('X8'), null, 'X8 não é octal'); igual(L.normalizar('X400'), null); igual(L.normalizar('T512'), null);
+    igual(L.normalizar('M8000'), 'M8000'); igual(L.normalizar('M7999'), null); igual(L.normalizar('D0'), null); igual(L.normalizar(''), null);
+});
+
+teste('Células: saídas só aceitam dispositivos coerentes', () => {
+    ok(L.validarCelula({ t: 'OUT', op: 'X0' }), 'OUT X0 deveria falhar');
+    ok(L.validarCelula({ t: 'OUT', op: 'M8000' }), 'OUT M8000 deveria falhar');
+    ok(!L.validarCelula({ t: 'OUT', op: 'y1' }));
+    ok(L.validarCelula({ t: 'TMR', op: 'T0', k: 0 }), 'K0 deveria falhar');
+    ok(L.validarCelula({ t: 'TMR', op: 'T250', k: 5 }), 'T250 fora da faixa');
+    ok(!L.validarCelula({ t: 'CNT', op: 'C0', k: '5' }));
+    ok(!L.validarCelula({ t: 'RST', op: 'C3' }));
+});
+
+// ---------------------------------------------------------------- tradução para lista de instruções
+teste('Selo: LD X000 / OR Y000 / ANI X001 / OUT Y000 / END', () => {
+    igual(il(proj({ l: [{ c: ['NA X0', 'NF X1'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] })), ['LD X000', 'OR Y000', 'ANI X001', 'OUT Y000', 'END']);
+});
+
+teste('Paralelo no meio vira LD/OR/ANB; série em paralelo vira ORB', () => {
+    igual(il(proj({ l: [{ c: ['NA X5', 'NA X6'], s: 'OUT Y3' }, { c: ['NA X7'], de: 1 }], v: [[0, 0], [0, 1]] })), ['LD X005', 'LD X006', 'OR X007', 'ANB', 'OUT Y003', 'END']);
+    igual(il(proj({ l: [{ c: ['NA X0', 'NA X1'], s: 'OUT Y4' }, { c: ['NA X2', 'NA X3'] }], v: [[0, 1]] })), ['LD X000', 'AND X001', 'LD X002', 'AND X003', 'ORB', 'OUT Y004', 'END']);
+});
+
+teste('Várias saídas num degrau usam MPS / MRD / MPP na ordem do desenho', () => {
+    const p = proj({ l: [{ c: ['NA X2', 'NA X3'], s: 'OUT Y1' }, { c: ['NF X4'], de: 1, s: 'TMR T0 10' }, { c: [], de: 1, s: 'OUT Y2' }], v: [[0, 0], [1, 0]] });
+    igual(il(p), ['LD X002', 'MPS', 'AND X003', 'OUT Y001', 'MRD', 'ANI X004', 'OUT T0 K10', 'MPP', 'OUT Y002', 'END']);
+});
+
+teste('Saídas em paralelo no mesmo ponto saem em sequência, sem MPS', () => {
+    const p = proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }, { c: [], de: 1, s: 'OUT Y1' }], v: [[0, 0]] });
+    igual(il(p), ['LD X000', 'OUT Y000', 'OUT Y001', 'END']);
+});
+
+teste('Contatos de pulso e saída ligada direto ao barramento', () => {
+    igual(il(proj({ l: [{ c: ['P X0', 'F X1', 'NF M3'], s: 'PLS M0' }] })), ['LDP X000', 'ANDF X001', 'ANI M3', 'PLS M0', 'END']);
+    igual(il(proj({ l: [{ c: [], s: 'OUT Y0' }] })), ['LD M8000', 'OUT Y000', 'END']);
+});
+
+teste('Erros: saída sem ligação e operando inválido são apontados na célula', () => {
+    const p = proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] });
+    p.degraus[0].linhas[0][3] = null; // corta o fio
+    const c = L.compilar(p);
+    ok(c.erros.length === 1 && c.erros[0].coluna === NC - 1, JSON.stringify(c.erros));
+    const p2 = proj({ l: [{ c: ['NA X9'], s: 'OUT Y0' }] });
+    const c2 = L.compilar(p2);
+    ok(c2.erros.length === 1 && c2.erros[0].coluna === 0, 'X9 deveria dar erro');
+});
+
+teste('Programa vazio gera só END; passos contados como no manual (OUT T = 3)', () => {
+    igual(il(L.novoProjeto()), ['END']);
+    const c = L.compilar(proj({ l: [{ c: ['NA X0'], s: 'TMR T0 30' }] }));
+    igual(c.passos, 1 + 3 + 1);
+    ok(L.textoIL(c).includes('LD    X000'), 'texto da lista');
+});
+
+teste('Todos os exemplos compilam sem erros e sem avisos', () => {
+    EX.LISTA.forEach((e) => { const c = L.compilar(EX.projeto(e.id)); ok(!c.erros.length && !c.avisos.length, `${e.id}: ${JSON.stringify(c.erros.concat(c.avisos))}`); });
+});
+
+// ---------------------------------------------------------------- simulador
+teste('Simulação do selo: liga, mantém e desliga', () => {
+    const p = EX.projeto('selo');
+    const c = L.compilar(p), s = S.novo(c.lista);
+    S.varrer(s, 10); ok(!S.ler(s, 'Y000'));
+    S.entrada(s, 'X000', true); S.varrer(s, 10); S.entrada(s, 'X000', false); S.varrer(s, 10);
+    ok(S.ler(s, 'Y000') && S.ler(s, 'Y001'), 'motor deveria ficar ligado pelo selo');
+    S.entrada(s, 'X001', true); S.varrer(s, 10); ok(!S.ler(s, 'Y000'), 'desliga deveria parar');
+});
+
+teste('Temporizador T0 K30 fecha aos 3 s (base 100 ms) e zera sem energia', () => {
+    const p = EX.projeto('atraso');
+    const s = rodar(p, 29, 100, (st) => S.entrada(st, 'X000', true));
+    ok(!S.ler(s, 'Y000') && S.valorAtual(s, 'T0') === 29, 'antes de 3 s');
+    S.varrer(s, 100); ok(S.ler(s, 'T0'), 'T0 em 3 s'); S.varrer(s, 1); ok(S.ler(s, 'Y000'), 'Y0 liga');
+    S.entrada(s, 'X000', false); S.varrer(s, 10); ok(!S.ler(s, 'T0') && S.valorAtual(s, 'T0') === 0, 'zera');
+});
+
+teste('Contador: conta subidas até K, fica parado, RST zera', () => {
+    const s = rodar(EX.projeto('contador'), 0, 10);
+    for (let i = 0; i < 7; i++) { S.entrada(s, 'X000', true); S.varrer(s, 10); S.entrada(s, 'X000', false); S.varrer(s, 10); }
+    igual(S.valorAtual(s, 'C0'), 5); S.varrer(s, 10); ok(S.ler(s, 'Y000'), 'caixa cheia');
+    S.entrada(s, 'X001', true); S.varrer(s, 10); S.varrer(s, 10);
+    igual(S.valorAtual(s, 'C0'), 0); ok(!S.ler(s, 'Y000'));
+});
+
+teste('Pisca-pisca alterna a lâmpada a cada 0,5 s', () => {
+    const s = rodar(EX.projeto('pisca'), 0, 50);
+    S.entrada(s, 'X000', true);
+    const seq = [];
+    for (let i = 0; i < 60; i++) { S.varrer(s, 50); seq.push(S.ler(s, 'Y000') ? 1 : 0); }
+    const trocas = seq.slice(1).filter((v, i) => v !== seq[i]).length;
+    ok(trocas >= 4 && trocas <= 7, `trocas = ${trocas}`);
+});
+
+teste('SET/RST, LDP e PLS (uma varredura só)', () => {
+    const s = rodar(EX.projeto('setrst'), 0, 10);
+    S.entrada(s, 'X000', true); S.varrer(s, 10); S.entrada(s, 'X000', false); S.varrer(s, 10); ok(S.ler(s, 'Y000'));
+    S.entrada(s, 'X001', true); S.varrer(s, 10); ok(!S.ler(s, 'Y000'));
+    const s2 = rodar(proj({ l: [{ c: ['P X0'], s: 'PLS M0' }] }, { l: [{ c: ['NA M0'], s: 'CNT C0 99' }] }), 1, 10);
+    S.entrada(s2, 'X000', true);
+    for (let i = 0; i < 5; i++) S.varrer(s2, 10);
+    igual(S.valorAtual(s2, 'C0'), 1, 'só um pulso');
+    ok(!S.ler(s2, 'M0'), 'M0 só uma varredura');
+});
+
+teste('Relés especiais: M8000, M8002 (1ª varredura) e M8013 (1 s)', () => {
+    const s = rodar(proj({ l: [{ c: ['NA M8002'], s: 'SET M1' }] }, { l: [{ c: ['NA M8013'], s: 'OUT Y0' }] }), 1, 100);
+    ok(S.ler(s, 'M1') && S.ler(s, 'M8000'));
+    const seq = []; for (let i = 0; i < 20; i++) { S.varrer(s, 100); seq.push(S.ler(s, 'Y000') ? 1 : 0); }
+    ok(seq.includes(0) && seq.includes(1));
+});
+
+// ---------------------------------------------------------------- arquivos (inclusive antigos ou estragados)
+teste('Importação: projeto sem versão, campos a mais e células erradas não quebram', () => {
+    const n = L.normalizarProjeto({ nome: 'Antigo', degraus: [{ linhas: [[{ t: 'na', op: 'X0' }, null, null, null, null, null, null, null, { t: 'NA', op: 'Y0' }]], extra: 1 }], lixo: true });
+    igual(n.nome, 'Antigo'); igual(n.versao, L.VERSAO);
+    igual(n.degraus[0].linhas[0][0], { t: 'NA', op: 'X0' });
+    igual(n.degraus[0].linhas[0][NC - 1], null, 'contato na coluna de saída é descartado');
+    igual(L.normalizarProjeto(null).degraus.length, 1);
+    igual(L.normalizarProjeto({ degraus: 'x' }).nome, 'Novo programa');
+    const p = EX.projeto('semaforo'), volta = L.normalizarProjeto(JSON.parse(JSON.stringify(p)));
+    igual(il(volta), il(p), 'salvar e abrir mantém o programa');
+});
+
+// ---------------------------------------------------------------- jogo
+teste('Jogo: missões dão XP uma vez só; estado estragado é consertado', () => {
+    let e = J.novoEstado();
+    let r = J.registrar(e, 'contato', null, '2026-12-02'); e = r.estado;
+    igual(r.novas.map((m) => m.id), ['contato']); igual(e.xp, 10);
+    r = J.registrar(e, 'contato', null, '2026-12-03'); igual(r.novas.length, 0); igual(r.estado.xp, 10);
+    ['selo', 'semaforo'].forEach((id) => { e = J.registrar(e, 'exemplo', id).estado; });
+    r = J.registrar(e, 'exemplo', 'pisca'); igual(r.novas.map((m) => m.id), ['exemplos']);
+    igual(J.normalizar({ xp: -5, marcas: 'x', medalhas: { inventada: 1 } }), J.novoEstado());
+    igual(J.nivel(0).nome, 'Aprendiz'); igual(J.nivel(100).indice, 2);
+});
+
+// ---------------------------------------------------------------- execução
+function executar(saida) {
+    let falhas = 0;
+    TESTES.forEach((t) => {
+        try { t.f(); saida(`✔ ${t.nome}`, true); } catch (e) { falhas++; saida(`✘ ${t.nome}\n    ${e.message}`, false); }
+    });
+    saida(`\n${TESTES.length - falhas} de ${TESTES.length} testes passaram.`, !falhas);
+    return falhas;
+}
+
+if (typeof module !== 'undefined' && typeof window === 'undefined') {
+    process.exit(executar((t) => console.log(t)) ? 1 : 0);
+} else {
+    window.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('resultado');
+        executar((t, bom) => { const p = document.createElement('pre'); p.textContent = t; p.style.color = bom ? '#1f7a44' : '#b3261e'; el.appendChild(p); });
+    });
+}

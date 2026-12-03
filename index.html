@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<!-- © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE). -->
+<html lang="pt-BR" spellcheck="true">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Ladder</title>
+    <meta name="description" content="Editor e simulador de diagrama ladder para o ensino de CLP, com lista de instruções compatível com a família FX3U. Roda no navegador, sem instalar nada.">
+    <link rel="icon" type="image/png" href="img/icone-instagri.png">
+    <link rel="apple-touch-icon" href="img/icone-instagri-180.png">
+    <link rel="stylesheet" href="css/style.css?v=20261202a">
+</head>
+<body>
+    <header class="topbar">
+        <button type="button" class="sidebar-toggle" aria-label="Abrir o menu" aria-expanded="false"></button>
+        <a href="#projeto" class="topbar-marca" title="Início">
+            <img src="img/logo-instagri.png" alt="" height="36">
+            <span>Editor Ladder</span>
+        </a>
+        <span class="topbar-projeto" id="topo-projeto"></span>
+        <a href="#missoes" class="xp-topo" id="xp-topo" title="Seu nível e XP: cada missão cumprida dá pontos e medalhas"></a>
+    </header>
+
+    <div class="app-corpo">
+        <aside class="sidebar" id="sidebar">
+            <nav id="sidebar-nav" aria-label="Etapas">
+                <span class="sidebar-grupo">Etapas</span>
+                <a class="sidebar-link" href="#projeto"><span class="sidebar-num">1</span><span>Projeto e exemplos</span></a>
+                <a class="sidebar-link" href="#ladder"><span class="sidebar-num">2</span><span>Ladder e simulação</span></a>
+                <a class="sidebar-link" href="#lista"><span class="sidebar-num">3</span><span>Lista de instruções</span></a>
+                <a class="sidebar-link" href="#arquivo"><span class="sidebar-num">4</span><span>Salvar e exportar</span></a>
+                <span class="sidebar-grupo">Jogo e ajuda</span>
+                <a class="sidebar-link" href="#missoes"><span class="sidebar-num">🏅</span><span>Missões e medalhas</span></a>
+                <a class="sidebar-link" href="#ajuda"><span class="sidebar-num">❓</span><span>Ajuda e atalhos</span></a>
+            </nav>
+            <div class="sidebar-arquivo">
+                <span class="sidebar-arquivo-rotulo">Seu progresso</span>
+                <div class="sidebar-nivel" id="sidebar-nivel"></div>
+                <span class="sidebar-arquivo-rotulo">Projeto</span>
+                <div class="sidebar-botoes">
+                    <button type="button" class="sidebar-arquivo-btn" data-acao="salvar" title="Baixa o projeto em arquivo .json">💾 Salvar</button>
+                    <button type="button" class="sidebar-arquivo-btn claro" data-acao="abrir" title="Abre um projeto .json salvo antes">📂 Abrir</button>
+                    <button type="button" class="sidebar-arquivo-btn claro" data-acao="desfazer" id="btn-desfazer" title="Desfaz a última alteração (Ctrl+Z)">↶ Desfazer</button>
+                    <button type="button" class="sidebar-arquivo-btn claro" data-acao="refazer" id="btn-refazer" title="Refaz o que foi desfeito (Ctrl+Y)">↷ Refazer</button>
+                </div>
+                <input type="file" id="arquivo-abrir" accept=".json,application/json" hidden>
+            </div>
+        </aside>
+        <div class="sidebar-fundo" data-acao="fechar-menu"></div>
+
+        <div class="app-conteudo">
+            <main class="main-content" id="app" tabindex="-1">
+                <div class="container">
+
+                    <!-- 1. Projeto -->
+                    <section class="secao nao-imprimir-secao" id="sec-projeto" data-secao="projeto">
+                        <div class="card card-intro">
+                            <h1>1. Projeto e exemplos</h1>
+                            <p>Desenhe programas em <b>ladder</b>, simule na tela e veja a <b>lista de instruções</b> que o CLP executa.
+                                Feito para o ensino de CLP com a família FX3U (X000, Y000, M, T, C). Tudo roda no navegador e o projeto
+                                fica salvo neste computador; use "💾 Salvar" para levar para outro lugar.</p>
+                        </div>
+                        <div class="card">
+                            <h2>Dados do programa</h2>
+                            <div class="grade-2">
+                                <div class="campo"><label for="p-nome">Nome do programa</label><input type="text" id="p-nome" maxlength="120" data-tip="Aparece no topo, no arquivo salvo e na impressão."></div>
+                                <div class="campo"><label for="p-desc">Descrição (o que o programa faz)</label><textarea id="p-desc" maxlength="2000" rows="2"></textarea></div>
+                            </div>
+                            <p><button type="button" class="btn btn-secondary btn-sm" data-acao="novo" title="Começa um programa em branco (dá para desfazer)">🗋 Programa em branco</button></p>
+                        </div>
+                        <div class="card">
+                            <div class="card-topo"><h2>Exemplos prontos</h2><small>Carregar troca o programa atual (dá para desfazer com ↶).</small></div>
+                            <div class="exemplos" id="exemplos"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-topo"><h2>Rótulos dos dispositivos</h2><small>Um nome curto para cada entrada, saída, relé, temporizador e contador. Aparece no desenho e na simulação.</small></div>
+                            <div class="tabela-rolagem"><table id="tab-rotulos"><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Rótulo</th></tr></thead><tbody></tbody></table></div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Ladder -->
+                    <section class="secao" id="sec-ladder" data-secao="ladder" hidden>
+                        <div class="card">
+                            <div class="card-topo">
+                                <h1 style="margin:0">2. Ladder e simulação</h1>
+                                <div class="sim-barra nao-imprimir" style="margin:0">
+                                    <button type="button" class="btn btn-primary" id="btn-simular" data-acao="simular" title="Executa o programa como o CLP faria (F3)">▶ Simular</button>
+                                    <label class="muted" title="Ligado: a entrada fica ligada só enquanto o botão é segurado, como um botão de pulso. Desligado: cada clique liga ou desliga, como uma chave."><input type="checkbox" id="sim-pulso"> Entradas como botão de pulso</label>
+                                    <span class="sim-estado" id="sim-estado">Editando</span>
+                                </div>
+                            </div>
+                            <div class="sim-painel" id="sim-painel" hidden></div>
+                            <div class="ferramentas" id="ferramentas" role="toolbar" aria-label="Elementos do ladder"></div>
+                            <div class="operando" id="operando">
+                                <div class="campo"><label for="f-op">Dispositivo</label><input type="text" id="f-op" class="mono" maxlength="8" autocomplete="off" placeholder="X000" title="Ex.: X000, Y001, M10, T0, C0 (X e Y são octais: 0–7, 10–17...)"></div>
+                                <div class="campo" id="campo-k"><label for="f-k">Valor K</label><input type="number" id="f-k" min="1" max="32767" step="1" title="Temporizador: K × 100 ms (T0–T199) ou × 10 ms (T200–T245). Contador: número de pulsos."></div>
+                                <div class="campo" id="campo-rotulo"><label for="f-rot">Rótulo</label><input type="text" id="f-rot" maxlength="40" placeholder="ex.: Botão liga"></div>
+                                <p class="dica" id="dica-ferramenta"></p>
+                            </div>
+                            <div class="ladder" id="ladder"></div>
+                            <p class="nao-imprimir" style="margin-top:.6rem"><button type="button" class="btn btn-secondary btn-sm" data-acao="add-degrau">＋ Novo degrau no fim</button></p>
+                            <ul class="mensagens" id="mensagens"></ul>
+                        </div>
+                    </section>
+
+                    <!-- 3. Lista de instruções -->
+                    <section class="secao" id="sec-lista" data-secao="lista" hidden>
+                        <div class="card">
+                            <div class="card-topo"><h1 style="margin:0">3. Lista de instruções</h1>
+                                <button type="button" class="btn btn-secondary btn-sm nao-imprimir" data-acao="copiar-il">📋 Copiar lista</button></div>
+                            <p class="muted">É o que o CLP executa, de cima para baixo, a cada varredura. Gerada automaticamente do desenho.
+                                Pode ser digitada no modo "lista" do software de programação do fabricante.</p>
+                            <div class="resumo" id="il-resumo"></div>
+                            <ul class="mensagens" id="il-erros"></ul>
+                            <div class="tabela-rolagem"><table id="tab-il"><thead><tr><th>Passo</th><th>Instrução</th><th>Dispositivo</th><th>K</th><th>Rótulo</th></tr></thead><tbody></tbody></table></div>
+                            <details class="regras nao-imprimir">
+                                <summary>O que significa cada instrução</summary>
+                                <ul>
+                                    <li><b>LD / LDI</b>: começa um caminho com contato aberto / fechado. <b>LDP / LDF</b>: contato de pulso na subida / descida.</li>
+                                    <li><b>AND / ANI</b>: contato em série. <b>OR / ORI</b>: contato em paralelo.</li>
+                                    <li><b>ANB / ORB</b>: liga em série / em paralelo dois blocos de contatos.</li>
+                                    <li><b>MPS / MRD / MPP</b>: guarda / lê / retira o resultado num ponto de ramificação, para várias saídas.</li>
+                                    <li><b>OUT</b>: bobina (também temporizador T e contador C, com o valor K). <b>SET / RST</b>: liga e mantém / desliga ou zera.</li>
+                                    <li><b>PLS / PLF</b>: liga um relé por uma varredura na subida / descida. <b>END</b>: fim do programa.</li>
+                                </ul>
+                            </details>
+                        </div>
+                    </section>
+
+                    <!-- 4. Arquivo -->
+                    <section class="secao nao-imprimir-secao" id="sec-arquivo" data-secao="arquivo" hidden>
+                        <div class="card">
+                            <h1>4. Salvar e exportar</h1>
+                            <p>O projeto é guardado sozinho neste navegador. Para levar para outro computador ou entregar ao professor, salve o arquivo.</p>
+                            <p style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem">
+                                <button type="button" class="btn btn-primary" data-acao="salvar">💾 Salvar projeto (.json)</button>
+                                <button type="button" class="btn btn-secondary" data-acao="abrir">📂 Abrir projeto (.json)</button>
+                                <button type="button" class="btn btn-secondary" data-acao="exportar-il">📜 Exportar lista de instruções (.txt)</button>
+                                <button type="button" class="btn btn-secondary" data-acao="imprimir">🖨️ Imprimir ladder e lista</button>
+                            </p>
+                        </div>
+                        <div class="card aviso-legal">
+                            <h2>Gravar no CLP</h2>
+                            <p>A gravação direta no CLP pelo cabo de programação ainda <b>não está disponível</b> (está prevista para uma próxima fase).
+                                Por enquanto, exporte a lista de instruções e digite-a no software de programação do fabricante, no modo lista.</p>
+                            <p class="muted">Este app é independente: não é produto nem tem ligação com a Mitsubishi Electric. "FX3U" e "MELSEC" são marcas do seu dono e aparecem só para indicar compatibilidade.</p>
+                        </div>
+                    </section>
+
+                    <!-- Missões -->
+                    <section class="secao nao-imprimir-secao" id="sec-missoes" data-secao="missoes" hidden>
+                        <div class="card painel-jogo">
+                            <div class="card-topo"><h1 style="margin:0">🎮 Missões e medalhas</h1>
+                                <button type="button" class="btn btn-secondary btn-sm" data-acao="zerar-jogo">Zerar progresso</button></div>
+                            <div id="jogo-nivel"></div>
+                            <div id="jogo-proxima"></div>
+                            <h3>🏅 Medalhas <small id="jogo-contagem"></small></h3>
+                            <div class="medalhas" id="jogo-medalhas"></div>
+                            <p class="muted" style="margin-top:.7rem">O progresso fica só neste navegador; nada é enviado a lugar nenhum.</p>
+                        </div>
+                    </section>
+
+                    <!-- Ajuda -->
+                    <section class="secao nao-imprimir-secao" id="sec-ajuda" data-secao="ajuda" hidden>
+                        <div class="card">
+                            <h1>❓ Ajuda e atalhos</h1>
+                            <h3>Como desenhar</h3>
+                            <ol>
+                                <li>Escolha um elemento na barra (contato, bobina, temporizador...).</li>
+                                <li>Digite o dispositivo (ex.: <span class="mono">X000</span>) e, se for temporizador ou contador, o valor K.</li>
+                                <li>Clique na célula. Bobinas vão sempre para a última coluna, e o fio até elas é posto sozinho.</li>
+                                <li>Para um ramo em paralelo, use <b>│ Vertical</b> no lado direito da célula onde o ramo se junta (ou se abre). Se precisar, o degrau ganha uma linha nova.</li>
+                                <li>Com <b>↖ Selecionar</b>, clique num elemento para mudar o dispositivo, o K ou o rótulo.</li>
+                            </ol>
+                            <h3>Atalhos de teclado (no desenho)</h3>
+                            <div class="atalhos">
+                                <span><kbd>F5</kbd> contato aberto (NA)</span><span><kbd>F6</kbd> contato fechado (NF)</span>
+                                <span><kbd>F7</kbd> bobina</span><span><kbd>F8</kbd> temporizador</span>
+                                <span><kbd>F9</kbd> fio horizontal</span><span><kbd>Shift</kbd>+<kbd>F9</kbd> ligação vertical</span>
+                                <span><kbd>Esc</kbd> selecionar</span><span><kbd>Del</kbd> apagar a célula</span>
+                                <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> mover o cursor</span><span><kbd>Enter</kbd> pôr o elemento no cursor</span>
+                                <span><kbd>F3</kbd> simular / parar</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> desfazer / refazer</span>
+                            </div>
+                            <h3>Dispositivos da família FX3U</h3>
+                            <ul>
+                                <li><b>X</b> entradas e <b>Y</b> saídas, numeradas em octal: X000–X007, X010–X017...</li>
+                                <li><b>M</b> relés auxiliares (M0–M7679). Especiais: <span class="mono">M8000</span> sempre ligado, <span class="mono">M8002</span> pulso na partida, <span class="mono">M8013</span> pisca de 1 s.</li>
+                                <li><b>T</b> temporizadores: T0–T199 contam de 100 ms em 100 ms; T200–T245 de 10 ms. K30 em T0 = 3 s.</li>
+                                <li><b>C</b> contadores C0–C199: somam 1 a cada subida da entrada e fecham o contato ao chegar em K. Zere com RST.</li>
+                            </ul>
+                            <h3>Simulação</h3>
+                            <p>A simulação executa a própria lista de instruções, varredura por varredura, como o CLP. Caminhos com energia ficam verdes,
+                                contatos fechados ficam com fundo verde e bobinas ligadas ficam amarelo-limão. Durante a simulação o desenho fica travado.</p>
+                        </div>
+                    </section>
+                </div>
+            </main>
+
+            <footer class="footer">
+                <div class="container">
+                    <div class="footer-logos">
+                        <img src="img/logo-inovaagro.png" alt="EMBRAPII - Inova Agro - UFPel" height="64">
+                        <img src="img/logo-nimeq.png" alt="NIMEq" height="64">
+                        <img src="img/logo-instagri.png" alt="Laboratório de Instrumentação Agrícola - UFPel" height="64">
+                    </div>
+                    <p>&copy; 2026 Editor Ladder</p>
+                    <p class="footer-credits"><strong>Desenvolvedor:</strong> Marlon Soares Sigales<br><strong>Equipe Inova Agro - UFPel - EMBRAPII</strong></p>
+                    <p class="footer-credits">© 2026 Marlon Sigales. Todos os direitos reservados: copiar, reproduzir ou alterar o código exige autorização do autor.</p>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <div class="aviso-flutuante" id="aviso" role="status" aria-live="polite"></div>
+
+    <script src="js/ladder.js?v=20261202a"></script>
+    <script src="js/simulador.js?v=20261202a"></script>
+    <script src="js/exemplos.js?v=20261202a"></script>
+    <script src="js/jogo.js?v=20261202a"></script>
+    <script src="js/editor.js?v=20261202a"></script>
+    <script src="js/app.js?v=20261202a"></script>
+</body>
+</html>
