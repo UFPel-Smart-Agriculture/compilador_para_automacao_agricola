@@ -48,4 +48,4 @@ python3 tools/verificar_interface.py
 ## Aviso
 Aplicativo independente, sem ligação com a Mitsubishi Electric. "MELSEC" e "FX3U" são marcas do seu dono.
 
-© 2026 Marlon Soares Sigales e Ádamo de Sousa Araújo — Inova Agro UFPel EMBRAPII. Todos os direitos reservados (ver LICENSE).
+© 2026 Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados (ver LICENSE).
