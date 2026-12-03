@@ -31,6 +31,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 === PRÓXIMOS
 10 [fazer] Publicar em UFPel-Smart-Agriculture/compilador_para_automacao_agricola (GitHub Pages) e cadastrar na
    Central de Aplicativos (categoria Automação e supervisão), com figura da tela real em img/apps/.
+   03/12/2026: código enviado à main. Falta ativar o GitHub Pages (Settings → Pages → main, /root) e cadastrar o app
+   na central da organização (UFPel-Smart-Agriculture/central-de-app).
 11 [fazer] Testar com alunos (escola pública) e ajustar textos e exemplos.
 12 [futuro] Instruções aplicadas mais usadas na escola: MOV, comparação (CMP/LD=), INC/DEC, ZRST, ALT.
 13 [futuro] Registradores D e K de 32 bits; temporizadores retentivos T246–T255.
