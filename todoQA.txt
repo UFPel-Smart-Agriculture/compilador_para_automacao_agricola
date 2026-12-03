@@ -30,6 +30,7 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 9 [resolvido 02/12/2026] Atalhos F5/F6/F7/F8/F9/Shift+F9/F3/Del/setas/Enter/Ctrl+Z/Ctrl+Y; desfazer/refazer.
 19 [resolvido 03/12/2026] Direitos autorais e créditos com os dois nomes, como em todas as páginas da organização: Marlon Soares Sigales e Ádamo de Sousa Araújo
    (cabeçalho de todos os arquivos, rodapé, LICENSE e README; "autorização dos autores").
+20 [resolvido 03/12/2026] Só o símbolo do Laboratório de Instrumentação Agrícola: tirados do rodapé os logos da Inova Agro/EMBRAPII e do NIMEq (e os arquivos de img/).
 
 === PRÓXIMOS
 10 [fazer] Publicar em UFPel-Smart-Agriculture/compilador_para_automacao_agricola (GitHub Pages) e cadastrar na
