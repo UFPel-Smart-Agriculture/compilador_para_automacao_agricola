@@ -1,4 +1,4 @@
-<!-- © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE). -->
+<!-- © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE). -->
 # Editor Ladder
 
 Editor e simulador de diagrama ladder para o ensino de CLP em escolas e na universidade, com lista de instruções
@@ -48,4 +48,4 @@ python3 tools/verificar_interface.py
 ## Aviso
 Aplicativo independente, sem ligação com a Mitsubishi Electric. "MELSEC" e "FX3U" são marcas do seu dono.
 
-© 2026 Marlon Sigales — Inova Agro UFPel EMBRAPII. Todos os direitos reservados (ver LICENSE).
+© 2026 Marlon Soares Sigales e Ádamo de Sousa Araújo — Inova Agro UFPel EMBRAPII. Todos os direitos reservados (ver LICENSE).

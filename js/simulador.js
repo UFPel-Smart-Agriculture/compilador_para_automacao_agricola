@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Simulador: executa a lista de instruções gerada por js/ladder.js, varredura a varredura, como o CLP faz.
  * Assim, o que se simula é exatamente o que seria gravado.

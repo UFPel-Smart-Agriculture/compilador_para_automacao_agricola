@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Núcleo do diagrama ladder: modelo do projeto, validação dos dispositivos e tradução do ladder para a
  * lista de instruções da família FX3U (LD, AND, OR, ANB, ORB, MPS/MRD/MPP, OUT, SET, RST, PLS, PLF, END).

@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Interface: etapas no menu lateral, edição do ladder, simulação, lista de instruções, arquivos e jogo de missões.
  * O projeto fica salvo sozinho neste navegador (localStorage); toda alteração pode ser desfeita (↶).

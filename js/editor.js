@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Desenho do diagrama ladder em SVG (um SVG por degrau). Só monta o texto do SVG; os cliques são tratados em js/app.js
  * pelos atributos data-d (degrau), data-r (linha) e data-c (coluna) de cada célula.

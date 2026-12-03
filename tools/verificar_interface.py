@@ -1,4 +1,4 @@
-# © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+# © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
 #
 # Teste da interface com Playwright: todas as etapas, edição, simulação, arquivos e as 4 larguras de tela
 # (360, 768, 1024, 1920 px) sem estouro horizontal e sem erro no console.

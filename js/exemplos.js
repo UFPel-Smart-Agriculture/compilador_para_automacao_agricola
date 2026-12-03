@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Exemplos prontos para a sala de aula. Cada degrau é descrito de forma compacta:
  *   l: linhas; cada linha = { c: ['NA X0', 'NF X1', ...], de: coluna inicial (padrão 0), s: 'OUT Y0' | 'TMR T0 50' | 'CNT C0 5' ... }

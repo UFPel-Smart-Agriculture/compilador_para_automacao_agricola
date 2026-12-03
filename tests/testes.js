@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Testes automáticos do núcleo (ladder → lista de instruções), do simulador, dos exemplos, da importação
  * de arquivos antigos e do jogo. Rodam no Node (node tests/testes.js) ou no navegador (tests/testes.html).

@@ -1,5 +1,5 @@
 /**
- * © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
  *
  * Jogo de missões (mesmo padrão do Apoio à Escrita de Patentes e da Central de Aplicativos): cada missão
  * cumprida dá XP e uma medalha; o XP sobe o nível. O progresso fica só neste navegador (localStorage).
