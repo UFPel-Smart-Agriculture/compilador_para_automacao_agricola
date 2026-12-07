@@ -80,11 +80,16 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 |---|---|---|
 | `LD X000` | 2400h | `00 24` |
 | `LDI X000` | 3400h | `00 34` | (cap. 06)
+| `AND X001` | 4401h | `01 44` | (cap. 07)
+| `AND X002` | 4402h | `02 44` | (cap. 07)
+| `AND X003` | 4403h | `03 44` | (cap. 07)
 | `OUT Y000` | C500h | `00 C5` |
 | `END` | 000Fh | `0F 00` |
 | `NOP` (vazio) | FFFFh | `FF FF` |
 
-LD → LDI muda só o byte alto (24h → 34h); o byte baixo (00h) deve ser o dispositivo X000. 🟡
+**Regra:** byte alto = instrução + tipo de dispositivo; byte baixo = número do dispositivo. ✅ (cap. 06 e 07)
+- Byte alto para X: LD = 24h, LDI = 34h, AND = 44h. Byte baixo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h.
+- Falta ver X010 em diante (octal: X010 = 08h?) e os outros tipos (Y, M, T, C) nos contatos.
 
 Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
 
