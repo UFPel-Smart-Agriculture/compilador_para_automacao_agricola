@@ -88,6 +88,7 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | `OR M0` | 6800h | `00 68` | (cap. 09)
 | `OUT M0` | C800h | `00 C8` | (cap. 09)
 | `LD M0` | 2800h | `00 28` | (cap. 09)
+| `LD X002` / `OR M1` / `OUT M1` / `LD M1` / `OUT Y001` | 2402h / 6801h / C801h / 2801h / C501h | | (cap. 10) |
 | `OUT Y000` | C500h | `00 C5` |
 | `END` | 000Fh | `0F 00` |
 | `NOP` (vazio) | FFFFh | `FF FF` |
@@ -106,7 +107,8 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | 7 | ORI (provável) 🟡 | | | |
 | C | OUT | | | |
 
-- Byte baixo = número do dispositivo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h, Y000 = 00h.
+- Byte baixo = número do dispositivo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h, Y000 = 00h, Y001 = 01h, M0 = 00h, M1 = 01h.
+- Gravar o mesmo programa duas vezes gera exatamente os mesmos bytes (cap. 10): a codificação é determinística. ✅
 - Falta ver X010 em diante (octal: X010 = 08h?) e os outros tipos (Y, M, T, C) nos contatos.
 
 Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
