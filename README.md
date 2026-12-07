@@ -25,6 +25,23 @@ compatível com a família FX3U. Roda no navegador, sem instalar nada (HTML + CS
 - Fase 2: tradução da lista de instruções para o código binário que o CLP guarda.
 - Fase 3: gravação e leitura direta no CLP pelo cabo de programação (Web Serial API, Chrome/Edge).
 
+## Captura da porta serial (estudo para a fase 3)
+`tools/espiao_serial.py` fica entre o software de programação e o CLP, repassa os bytes sem alterar nada e grava
+cada mensagem (hora, sentido, hex, texto, conferência da soma STX…ETX) em `capturas/*.txt` e `*.csv`.
+Só observa o cabo do seu próprio CLP; não lê nem altera o software de programação.
+
+1. Instale o **com0com** (par de portas virtuais; use a versão assinada 2.2.2.0 no Windows 64 bits) e crie um par,
+   por exemplo COM10 ⇄ COM11.
+2. `pip install pyserial` e confira a porta real do cabo no Gerenciador de Dispositivos (ex.: COM3).
+3. No software de programação, aponte a conexão para **COM10** e fixe a velocidade em **9,6 kbps**
+   (se ele trocar de velocidade no meio da conversa, a captura fica embaralhada).
+4. Rode `python tools/espiao_serial.py --pc COM11 --clp COM3 --nome teste_conexao` e faça a operação.
+   Ctrl+C encerra e grava o resumo.
+5. Teste sem hardware: `python tools/espiao_serial.py --teste`.
+
+Roteiro de capturas: teste de conexão; ler um programa vazio; gravar `LD X000 / OUT Y000`; gravar `LD X001 / OUT Y000`
+(comparar as duas mostra onde fica cada instrução); RUN/STOP; monitorar X e Y. Uma captura por arquivo, com `--nome`.
+
 ## Estrutura
 ```
 index.html          página única, etapas no menu lateral
@@ -37,6 +54,7 @@ js/editor.js        desenho dos degraus em SVG
 js/app.js           interface: edição, simulação, arquivos, navegação
 tests/              node tests/testes.js  ou  tests/testes.html
 tools/verificar_interface.py   Playwright: etapas, edição, simulação, arquivos, 360/768/1024/1920 px
+tools/espiao_serial.py         captura da porta serial entre o software de programação e o CLP
 ```
 
 ## Testes

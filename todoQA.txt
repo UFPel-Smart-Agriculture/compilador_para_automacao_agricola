@@ -50,6 +50,9 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    gravar e cópia de segurança do programa que estava no CLP. Testar só em CLP reserva.
 17 [futuro] Importar a lista de instruções em texto (.txt) e reconstruir o ladder.
 18 [futuro] Exportar PDF (pdfmake em lib/) com ladder, lista e tabela de rótulos.
+19 [resolvido 07/12/2026] tools/espiao_serial.py: ponte serial com registro (com0com + pyserial) para estudar a
+   porta de programação do próprio CLP; agrupa mensagens por pausa e confere a soma STX...ETX. Teste sem hardware: --teste.
+20 [fazer] Fazer o roteiro de capturas do README com o FX3U-24MR (CLP reserva) e guardar em capturas/.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -57,3 +60,9 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
   X9 recusado; desfazer/refazer; simulação com botão de pulso mantém Y000 pelo selo; 6 exemplos simulam sem erro;
   salvar/exportar/abrir (inclusive .json antigo sem versão e arquivo estragado); projeto mantido ao recarregar;
   todas as etapas e a simulação sem estouro em 360, 768, 1024 e 1920 px; console sem erros.
+
+=== QA — RODADA 2 (07/12/2026)
+- python3 tools/espiao_serial.py --teste: OK (repasse nos dois sentidos sem alterar bytes, mensagem partida em dois
+  pedaços juntada numa só, soma STX...ETX conferida, .txt e .csv gravados).
+- node tests/testes.js: 18 de 18 (app sem alteração).
+- Com o CLP de verdade: ainda não testado.
