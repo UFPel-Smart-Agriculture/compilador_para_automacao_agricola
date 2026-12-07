@@ -31,10 +31,13 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | Cmd | Formato | O que faz | Situação | Fonte |
 |---|---|---|---|---|
 | `0` | `0` + endereço (4 hex) + nº de bytes (2 hex) | Lê bytes da memória de dispositivos (endereço "curto") | ✅ | cap. 01 |
-| `E00` | `E00` + endereço (4 hex) + nº de bytes (2 hex) | Lê bytes com endereço "estendido"; em 8000h estão os registradores especiais D8000… | ✅ | cap. 02 |
-| `E01` | `E01` + endereço (4 hex) + nº de bytes (2 hex) | Lê outra área (provavelmente a memória de programa/parâmetros) | 🟡 | cap. 02 |
-| `F5…` | `F501108006` | ❓ — resposta `1000` (= 0010h) | ❓ | cap. 02, 03 |
-| `F5…` | `F50100060` | Resposta de 1 caractere: `1` antes do `E7`, `0` depois. Provável **estado RUN (1) / STOP (0)** | 🟡 | cap. 03 |
+| `E0` | `E0` + endereço (5 hex) + nº de bytes (2 hex) | **Lê** com endereço longo. O 1º dígito do endereço é a área: `0xxxx` = dispositivos (D8000 em 08000h), `1xxxx` = parâmetros + programa | ✅ | cap. 02, 05 |
+| `E1` | `E1` + endereço (5 hex) + nº de bytes (2 hex) + dados (hex) | **Escreve** com endereço longo; resposta ACK | ✅ | cap. 05 |
+| `F7` | `F7` + início (5 hex) + fim (5 hex) + byte (2 hex) | **Preenche** uma faixa com um byte. Ex.: `F7 1805C 1FD5C FF` apaga 16 000 passos com FFh (NOP) | ✅ | cap. 05 |
+| `E8` | `E8` + endereço de bit (4 hex) | Desliga (força) um bit; resposta ACK. Par do `E7` | ✅ | cap. 05 |
+| `B` | só `B` | Fecha a gravação (vem logo depois do programa); resposta ACK | 🟡 | cap. 05 |
+| `F5` | `F501` + `1` + endereço (4 hex) | Lê uma palavra da área 1 (parâmetros). `F501 1 8006` → 0010h; `F501 1 80CC` → 0040h | 🟡 | cap. 02, 05 |
+| `F5` | `F501` + `0` + endereço de bit (4 hex) | Lê um bit; resposta `0` ou `1`. `0060` parece ser RUN(1)/STOP(0); `4261` e `6960` ainda desconhecidos | 🟡 | cap. 03, 05 |
 | `E7` | `E7` + endereço de bit (4 hex), ex. `E72560` | Liga (força) um bit; resposta só ACK. Aqui foi usado logo antes da gravação, e depois o estado passou de 1 para 0: provável **STOP remoto** | 🟡 | cap. 03 |
 | máx. por pedido | 254 bytes (FEh); para 256 o PC pede 254 + 2 | | ✅ | cap. 02 |
 
@@ -63,11 +66,24 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | 8014h (6 bytes) | D8010–D8012 — tempo de varredura atual / mínimo / máximo (0,1 ms) | 0 / 10 / 10 → 1,0 ms | 🟡 |
 | 8152h (2 bytes) | D8169 — estado da proteção por palavra-chave | 0 | 🟡 |
 
-### Endereços com `E01`
-| Endereço | Valor lido | Situação |
+### Área 1 (`E0 1xxxx` / `E1 1xxxx`): parâmetros e programa — ✅ cap. 05
+| Endereço | Tamanho | Conteúdo gravado pelo GX Works2 | Situação |
+|---|---|---|---|
+| 18000h | 2 | capacidade de memória: 0010h = 16 (mil passos). Antes da gravação estava 0002h | ✅ |
+| 18008h–1802Fh | 40 | título/comentário do programa: 40 espaços (20h) | 🟡 |
+| 18030h–18043h | 20 | faixas retentivas (latch), em pares início/fim: M500–M1023 (09F4h–0BFFh), S500–S999 (01F4h–03E7h), C100–C199 (0E64h–0EC7h), C220–C255 (0EDCh–0EFFh), D200–D511 (0190h–03FEh, em bytes) | ✅ (são os valores padrão) |
+| 18044h–1805Bh | 24 | zeros (palavra-chave/senha vazia) | 🟡 |
+| **1805Ch** | 2 por passo | **início do programa** | ✅ |
+
+### Codificação das instruções (cada passo = 1 palavra de 16 bits, byte baixo primeiro) — ✅ cap. 05
+| Instrução | Código | Bytes no cabo |
 |---|---|---|
-| 8000h (2 bytes) | 0002h | ❓ |
-| 8044h (12 bytes) | tudo zero — talvez a área da palavra-chave (senha); zero = sem senha | 🟡 |
+| `LD X000` | 2400h | `00 24` |
+| `OUT Y000` | C500h | `00 C5` |
+| `END` | 000Fh | `0F 00` |
+| `NOP` (vazio) | FFFFh | `FF FF` |
+
+Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
 
 ## Sequências observadas
 ### Connection Test (cap. 01) — resultado OK
@@ -86,6 +102,23 @@ O software identifica o CLP pela versão em D8001/D8101.
 5. Repete tudo; no fim, `F501108006` → 0010h (duas vezes).
 
 Nenhuma escrita: o diálogo só consulta o CLP.
+
+### Write to PLC com Parameter + MAIN (cap. 05) — ✅ gravou
+Parâmetros:
+1. Estado `F501 0 0060` → 0 (o CLP já estava em STOP, de uma tentativa anterior).
+2. Lê título (`E0 18008 08`), `F501 1 80CC`, `E0 18002 02`.
+3. **`E1 18000 5C` + 92 bytes** → ACK (bloco de parâmetros).
+4. `F501 0 4261` → 1; `E1 37460 06 000404040404` → ACK (área 3, desconhecida); `E1 18002 02 0000` → ACK.
+
+Programa:
+5. **`E7 7660`** → ACK (liga um bit: "modo gravação"?).
+6. **`F7 1805C 1FD5C FF`** → ACK (apaga os 16 000 passos com NOP).
+7. `F501 0 6960` → 0.
+8. **`E1 1805C FE` + 254 bytes** → ACK (programa: `00 24 00 C5 0F 00` + FFs).
+9. **`E8 7660`** → ACK (desliga o bit).
+10. **`B`** → ACK (fecha a gravação).
+
+Nas tentativas que deram "range setting is wrong", o GX não chegou ao passo 3.
 
 ### Write to PLC → Execute, só MAIN (cap. 03) — terminou em erro do GX Works2
 1. Mesmas consultas do diálogo (identificação, `E01`, D8000…D8127).

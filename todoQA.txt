@@ -55,6 +55,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 20 [fazer] Fazer o roteiro de capturas do README com o FX3U-24MR (CLP reserva); as enviadas ficam em docs/capturas/
    e o que foi descoberto em docs/protocolo_fx3u.md.
    07/12/2026: cap. 01 (Connection Test) — quadro STX…ETX+soma, ENQ/ACK, comando 0 (leitura), D8001=24241, D8101=16241.
+   07/12/2026: cap. 05 (gravação OK) — comandos E0/E1 (ler/escrever), F7 (apagar), E7/E8, B; programa em 1805Ch;
+   LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
