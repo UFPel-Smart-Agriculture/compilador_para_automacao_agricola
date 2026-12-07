@@ -79,9 +79,12 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | Instrução | Código | Bytes no cabo |
 |---|---|---|
 | `LD X000` | 2400h | `00 24` |
+| `LDI X000` | 3400h | `00 34` | (cap. 06)
 | `OUT Y000` | C500h | `00 C5` |
 | `END` | 000Fh | `0F 00` |
 | `NOP` (vazio) | FFFFh | `FF FF` |
+
+LD → LDI muda só o byte alto (24h → 34h); o byte baixo (00h) deve ser o dispositivo X000. 🟡
 
 Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
 
