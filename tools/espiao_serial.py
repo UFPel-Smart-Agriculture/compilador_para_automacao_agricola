@@ -1,4 +1,4 @@
-# © 2026 Editor Ladder — Marlon Sigales. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização do autor (ver LICENSE).
+# © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
 #
 # Espião da porta serial: fica no meio do caminho entre o software de programação e o CLP, repassa todos os bytes
 # nos dois sentidos sem alterar nada e grava cada mensagem com hora, sentido, hexadecimal e texto.
