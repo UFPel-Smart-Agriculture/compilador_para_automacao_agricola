@@ -85,6 +85,9 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | `AND X003` | 4403h | `03 44` | (cap. 07)
 | `OR Y000` | 6500h | `00 65` | (cap. 08)
 | `ANI X001` | 5401h | `01 54` | (cap. 08)
+| `OR M0` | 6800h | `00 68` | (cap. 09)
+| `OUT M0` | C800h | `00 C8` | (cap. 09)
+| `LD M0` | 2800h | `00 28` | (cap. 09)
 | `OUT Y000` | C500h | `00 C5` |
 | `END` | 000Fh | `0F 00` |
 | `NOP` (vazio) | FFFFh | `FF FF` |
@@ -96,7 +99,8 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 |---|---|---|---|---|
 | 2 | LD | | 4 | X |
 | 3 | LDI | | 5 | Y |
-| 4 | AND | | ? | M, S, T, C (falta ver) |
+| 4 | AND | | 8 | M (M0–M255, pelo menos) ✅ cap. 09 |
+| | | | ? | S, T, C e M acima de 255 (falta ver) |
 | 5 | ANI | | | |
 | 6 | OR | | | |
 | 7 | ORI (provável) 🟡 | | | |
