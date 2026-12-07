@@ -83,12 +83,26 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | `AND X001` | 4401h | `01 44` | (cap. 07)
 | `AND X002` | 4402h | `02 44` | (cap. 07)
 | `AND X003` | 4403h | `03 44` | (cap. 07)
+| `OR Y000` | 6500h | `00 65` | (cap. 08)
+| `ANI X001` | 5401h | `01 54` | (cap. 08)
 | `OUT Y000` | C500h | `00 C5` |
 | `END` | 000Fh | `0F 00` |
 | `NOP` (vazio) | FFFFh | `FF FF` |
 
 **Regra:** byte alto = instrução + tipo de dispositivo; byte baixo = número do dispositivo. ✅ (cap. 06 e 07)
-- Byte alto para X: LD = 24h, LDI = 34h, AND = 44h. Byte baixo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h.
+- O byte alto se divide em dois dígitos hex: **1º dígito = instrução**, **2º dígito = tipo de dispositivo**. ✅ (cap. 05–08)
+
+| 1º dígito | Instrução | | 2º dígito | Dispositivo |
+|---|---|---|---|---|
+| 2 | LD | | 4 | X |
+| 3 | LDI | | 5 | Y |
+| 4 | AND | | ? | M, S, T, C (falta ver) |
+| 5 | ANI | | | |
+| 6 | OR | | | |
+| 7 | ORI (provável) 🟡 | | | |
+| C | OUT | | | |
+
+- Byte baixo = número do dispositivo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h, Y000 = 00h.
 - Falta ver X010 em diante (octal: X010 = 08h?) e os outros tipos (Y, M, T, C) nos contatos.
 
 Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
