@@ -96,6 +96,10 @@ Nenhuma escrita: o diálogo só consulta o CLP.
    Hipótese: o projeto pede mais memória de programa do que o CLP tem (D8002 = 8 → 8 mil passos).
    Depois do erro, o CLP pode ter ficado em STOP.
 
+### OK na mensagem de erro (cap. 04)
+O GX Works2 só refaz as consultas do diálogo (identificação, `E01 8000`, `E01 8044`, D8000…D8127, `F501108006`)
+três vezes. Nenhum comando novo e nenhuma escrita; também não manda RUN de volta.
+
 ## Próximas capturas (roteiro)
 2. Read from PLC com programa vazio.
 3. Write `LD X000 / OUT Y000`.
