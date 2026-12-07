@@ -30,7 +30,11 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 ## Comandos
 | Cmd | Formato | O que faz | Situação | Fonte |
 |---|---|---|---|---|
-| `0` | `0` + endereço (4 hex) + nº de bytes (2 hex) | Lê bytes da memória de dispositivos | ✅ | cap. 01 |
+| `0` | `0` + endereço (4 hex) + nº de bytes (2 hex) | Lê bytes da memória de dispositivos (endereço "curto") | ✅ | cap. 01 |
+| `E00` | `E00` + endereço (4 hex) + nº de bytes (2 hex) | Lê bytes com endereço "estendido"; em 8000h estão os registradores especiais D8000… | ✅ | cap. 02 |
+| `E01` | `E01` + endereço (4 hex) + nº de bytes (2 hex) | Lê outra área (provavelmente a memória de programa/parâmetros) | 🟡 | cap. 02 |
+| `F5…` | `F501108006` (sempre igual) | ❓ — resposta `1000` (= 0010h). Pode ser estado RUN/STOP ou proteção | ❓ | cap. 02 |
+| máx. por pedido | 254 bytes (FEh); para 256 o PC pede 254 + 2 | | ✅ | cap. 02 |
 
 ## Endereços (comando `0`)
 | Endereço | Conteúdo | Valor lido | Situação |
@@ -38,6 +42,28 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | 0E00h + 2·(n−8000) | registradores especiais D8000… (2 bytes cada) | — | 🟡 (casa com os dois casos abaixo) |
 | 0E02h | **D8001** — modelo e versão do CLP | 24241 → "24" = família FX3U, versão 2.41 | ✅ |
 | 0ECAh | **D8101** — modelo e versão (código da série) | 16241 → "16" + versão 2.41 | ✅ |
+
+### Endereços com `E00` (área estendida)
+| Endereço | Conteúdo | Valor lido | Situação |
+|---|---|---|---|
+| 8000h + 2·(n−8000) | registradores especiais D8000…D8127 (2 bytes cada) | — | ✅ (vários valores conferem) |
+| 8000h | D8000 — tempo do watchdog | 200 ms (padrão) | ✅ |
+| 8002h | D8001 — modelo/versão | 24241 | ✅ (igual ao lido com `0 0E02`) |
+| 8004h | D8002 — capacidade de memória | 8 (= 8 mil passos) | 🟡 |
+| 8006h | D8003 — tipo de memória | 10h | 🟡 |
+| 800Ch | D8006 — tensão de bateria baixa | 30 (3,0 V) | 🟡 |
+| 8016h–8024h | D8011…D8018 — relógio (s, min, h, dia, mês, ano) | 10→11 s, 46 min, 0 h, 1/1/1970 | ✅ (os segundos mudaram entre as duas leituras; o relógio do CLP não está acertado) |
+| 8026h | D8019 — dia da semana | 4 (quinta, 1/1/1970) | ✅ |
+| 808Ch | D8070 — tempo de link paralelo | 500 ms (padrão) | 🟡 |
+| 80CAh | D8101 — modelo/versão | 16241 | ✅ (igual ao lido com `0 0ECA`) |
+| 80CCh | D8102 — capacidade de memória | 8 | 🟡 |
+| 8370h (16 bytes) | D8440…D8447? | tudo zero | ❓ |
+
+### Endereços com `E01`
+| Endereço | Valor lido | Situação |
+|---|---|---|
+| 8000h (2 bytes) | 0002h | ❓ |
+| 8044h (12 bytes) | tudo zero — talvez a área da palavra-chave (senha); zero = sem senha | 🟡 |
 
 ## Sequências observadas
 ### Connection Test (cap. 01) — resultado OK
@@ -47,6 +73,15 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 4. Repete 2 e 3 mais uma vez.
 
 O software identifica o CLP pela versão em D8001/D8101.
+
+### Abrir o diálogo Online → Write to PLC, sem gravar (cap. 02)
+1. Identifica o CLP (como no Connection Test).
+2. `E01 8000 02` → 0002h; `E01 8044 0C` → zeros (senha?).
+3. `E00 8000 FE` + `E00 80FE 02` → os 256 bytes de D8000…D8127.
+4. `E00 8370 10` (duas vezes) → zeros.
+5. Repete tudo; no fim, `F501108006` → 0010h (duas vezes).
+
+Nenhuma escrita: o diálogo só consulta o CLP.
 
 ## Próximas capturas (roteiro)
 2. Read from PLC com programa vazio.
