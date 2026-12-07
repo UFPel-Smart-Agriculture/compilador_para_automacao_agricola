@@ -11,7 +11,8 @@ Legenda: ✅ confirmado por captura · 🟡 hipótese (falta confirmar) · ❓ d
 |---|---|---|---|
 | Formato | 7 bits, paridade par, 1 stop (7E1) | ✅ | cap. 01 (somas conferem) |
 | Velocidade | 38 400 bps nesta sessão | ✅ | cap. 01 |
-| Começa em 9 600 bps e troca depois? | não visto nas mensagens 19–27 | ❓ | falta ver mensagens 1–18 da cap. 01 |
+| Começa em 9 600 bps e troca depois? | **Não**: a conversa já começa a 38 400 bps, com ENQ; nada antes dele | ✅ | cap. 01 completa |
+| Tempo de resposta do CLP | ~10 ms para o ACK, ~18–20 ms para a resposta de leitura | ✅ | cap. 01 |
 
 ## Quadro (frame)
 ```
@@ -21,7 +22,7 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 ```
 - **Soma** = soma dos bytes depois do STX até o ETX (inclusive), só o byte baixo, escrita em 2 caracteres hex maiúsculos. ✅ (todas as mensagens da cap. 01)
 - **ENQ → ACK**: o PC manda ENQ (05h) no começo da conversa e o CLP responde ACK (06h). ✅
-  Na cap. 01 o ENQ e o primeiro pedido saíram juntos, antes do ACK. 🟡
+  O PC manda o ENQ e o primeiro pedido de uma vez, sem esperar o ACK; o CLP responde ACK e depois os dados. ✅ (cap. 01, duas vezes)
 - A resposta de leitura **não** traz ACK, só STX…ETX+soma. ✅
 - Cada byte de dados vai como **2 caracteres hex** ("B15E" = bytes B1h, 5Eh). ✅
 - Palavras de 16 bits vêm com o **byte baixo primeiro** (little-endian): B1h 5Eh → 5EB1h = 24241. ✅ (bate com D8001, ver abaixo)
@@ -48,7 +49,6 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 O software identifica o CLP pela versão em D8001/D8101.
 
 ## Próximas capturas (roteiro)
-1. Mensagens 1–18 da cap. 01, para ver o início (troca de velocidade?).
 2. Read from PLC com programa vazio.
 3. Write `LD X000 / OUT Y000`.
 4. Write `LD X001 / OUT Y000` (comparar com a 3).
