@@ -3,7 +3,7 @@
  *
  * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
  * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
- * (docs/protocolo_fx3u.md, capturas 05 a 13). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * (docs/protocolo_fx3u.md, capturas 05 a 15). O que ainda não foi visto numa captura NÃO é adivinhado:
  * a instrução volta com erro "ainda sem código confirmado".
  *
  * Funções puras: rodam no navegador e no Node (tests/testes.js).
@@ -78,19 +78,19 @@ const CodigoFX = (() => {
     // ------------------------------------------------------------ instruções aplicadas (FNC) — cap. 14
     // 1ª palavra = 10h + 2·FNC (+1 na versão de 32 bits, prefixo D). Depois, cada operando em 2 palavras
     // (16 bits) ou 4 palavras (32 bits), um byte por palavra com o tipo na frente: K → 80h, D → 86h (endereço em bytes = 2·n).
-    const FNC = { ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25 }; // só as confirmadas
+    const FNC = { CMP: 10, MOV: 12, ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25, 'LD=': 224 }; // só as confirmadas (cap. 14 e 15)
 
     /** Palavras de um operando ('K10', 'D4'), ou { erro }. */
     function operando(txt, b32) {
         const m = /^([KD])(-?\d+)$/i.exec(String(txt).trim());
-        if (!m) return { erro: `operando ${txt}: só K e D confirmados (falta captura)` };
+        if (!m) return { erro: `operando ${txt}: só K e D estão implementados (T, M e KnX foram capturados, mas a regra ainda não está clara)` };
         const t = m[1].toUpperCase(), n = Number(m[2]);
         let valor, pref;
         if (t === 'K') {
             const lim = b32 ? 2147483647 : 32767;
             if (n < -lim - 1 || n > lim) return { erro: `${txt}: fora da faixa de ${b32 ? 32 : 16} bits` };
-            if (n < 0) return { erro: `${txt}: K negativo ainda não confirmado (falta captura)` };
-            valor = n; pref = 0x8000;
+            if (n < 0 && b32) return { erro: `${txt}: K negativo em 32 bits ainda não confirmado (falta captura)` };
+            valor = n < 0 ? (0x10000 + n) : n; pref = 0x8000; // negativo em complemento de 2 (cap. 15: K-5 = 80FB 80FF)
         } else {
             if (n < 0 || n > 7999) return { erro: `${txt}: registrador fora da faixa D0–D7999` };
             valor = 2 * n; pref = 0x8600;
@@ -102,10 +102,15 @@ const CodigoFX = (() => {
 
     /** Instrução aplicada, ex.: aplicada('DADD', ['K1000', 'K5000', 'D0']). Devolve { palavras } ou { erro }. */
     function aplicada(nome, ops) {
-        const b32 = /^D/.test(nome) && !(nome in FNC);
-        const base = b32 ? nome.slice(1) : nome;
+        let base = String(nome).toUpperCase();
+        let b32 = false, pulso = false;
+        if (!(base in FNC) && /^D/.test(base)) { b32 = true; base = base.slice(1); }
+        if (!(base in FNC) && /P$/.test(base)) { pulso = true; base = base.slice(0, -1); }
         if (!(base in FNC)) return { erro: `${nome}: instrução aplicada ainda não confirmada (falta captura)` };
-        const p = [0x10 + 2 * FNC[base] + (b32 ? 1 : 0)];
+        if (b32 && (base === 'MOV' || base === 'CMP' || base === 'LD=')) return { erro: `${nome}: versão de 32 bits ainda não confirmada` };
+        if (pulso && b32) return { erro: `${nome}: versão de pulso em 32 bits ainda não confirmada` };
+        // pulso (sufixo P) soma 1000h (cap. 15: ADDP = 1038h)
+        const p = [0x10 + 2 * FNC[base] + (b32 ? 1 : 0) + (pulso ? 0x1000 : 0)];
         for (const o of ops) {
             const r = operando(o, b32);
             if (r.erro) return r;

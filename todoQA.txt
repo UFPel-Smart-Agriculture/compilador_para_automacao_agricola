@@ -62,6 +62,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
    09/12/2026: cap. 11 — ORI=7, SET=D, RST=E, tipos T=6, C=E, M=8..B (bits altos), X/Y octais; ORB=FFF9h;
    OUT T0 K10 = 0600 800A 8000.
+   09/12/2026: cap. 15 — MOV=0028h, CMP=0024h, LD==01D0h (FNC 224), pulso P = +1000h, K negativo em complemento de 2,
+   D200 = 8690 8601. Operandos T, M e KnX capturados mas com regra ainda incerta (não implementados).
    09/12/2026: cap. 14 — FNC: 1ª palavra = 10h + 2·FNC (+1 em 32 bits); K = 80h·byte, D = 86h·(2n) por palavra;
    ADD/SUB/MUL/DIV/INC/DEC em 16 e 32 bits. CodigoFX.aplicada() já gera (editor ainda não tem essas instruções: item 12).
    09/12/2026: cap. 13 — contatos de M8000–M8255 = 2F + (nº − 8000), 1 palavra; LD M8000 da saída direta no barramento
@@ -87,3 +89,4 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - tools/verificar_interface.py: 0 falhas (coluna nova sem estouro em 360 px; console sem erros).
 - Rodada 3b (09/12/2026): node tests/testes.js 23 de 23 (novo: reproduz a captura 13).
 - Rodada 3c (09/12/2026): node tests/testes.js 24 de 24 (novo: reproduz a captura 14 byte a byte).
+- Rodada 3d (09/12/2026): node tests/testes.js 25 de 25 (novo: reproduz a captura 15).

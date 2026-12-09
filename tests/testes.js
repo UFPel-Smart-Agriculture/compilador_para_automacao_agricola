@@ -223,7 +223,16 @@ teste('Código FX: reproduz a captura 14 (ADD/SUB/MUL/DIV/INC/DEC em 16 e 32 bit
     linhas.forEach(([n, o]) => { p.push(0x2F00); const r = CF.aplicada(n, o.split(' ')); ok(!r.erro, r.erro); p.push(...r.palavras); });
     p.push(0x000F);
     igual(p.map(CF.hex4).join(' '), '2F00 0038 800A 8000 8014 8000 8600 8600 2F00 003A 8008 8000 8002 8000 8602 8600 2F00 003C 8002 8000 800A 8000 8604 8600 2F00 003E 8064 8000 8014 8000 8606 8600 2F00 0040 8608 8600 2F00 0042 8608 8600 2F00 0039 80E8 8003 8000 8000 8088 8013 8000 8000 8600 8600 8000 8000 2F00 003B 8010 8027 8000 8000 8090 8026 8000 8000 8604 8600 8000 8000 2F00 003D 8002 8000 8000 8000 800A 8000 8000 8000 8608 8600 8000 8000 2F00 003F 8002 8010 8000 8000 80E8 8003 8000 8000 860C 8600 8000 8000 2F00 0041 8610 8600 8000 8000 2F00 0042 8614 8600 000F');
-    ok(CF.aplicada('MOV', ['K1', 'D0']).erro, 'MOV ainda não capturado');
+    ok(CF.aplicada('XCH', ['D1', 'D0']).erro, 'XCH ainda não capturado');
+});
+
+teste('Código FX: reproduz a captura 15 (MOV, CMP, LD=, pulso P, K negativo, D200)', () => {
+    const h = (n, o) => { const r = CF.aplicada(n, o.split(' ')); ok(!r.erro, r.erro); return r.palavras.map(CF.hex4).join(' '); };
+    igual(h('MOV', 'K-5 D200'), '0028 80FB 80FF 8690 8601');
+    igual(h('LD=', 'D0 K30'), '01D0 8600 8600 801E 8000');
+    igual(h('ADDP', 'D0 K1 D0'), '1038 8600 8600 8001 8000 8600 8600');
+    ok(CF.aplicada('CMP', ['D0', 'K50', 'M20']).erro, 'operando M em FNC ainda sem regra');
+    ok(CF.aplicada('MOV', ['T0', 'D1']).erro, 'operando T em FNC ainda sem regra');
 });
 
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {

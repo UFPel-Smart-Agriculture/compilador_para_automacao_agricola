@@ -134,25 +134,38 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 
 | Instrução | FNC | 16 bits | 32 bits (D…) |
 |---|---|---|---|
+| CMP | 10 | 0024h | — (cap. 15) |
+| MOV | 12 | 0028h | — (cap. 15) |
 | ADD | 20 | 0038h | 0039h |
 | SUB | 21 | 003Ah | 003Bh |
 | MUL | 22 | 003Ch | 003Dh |
 | DIV | 23 | 003Eh | 003Fh |
 | INC | 24 | 0040h | 0041h |
 | DEC | 25 | 0042h | 0043h (pela regra; não capturado) |
+| LD= (contato de comparação) | 224 | 01D0h | — (cap. 15) |
+
+**Versão de pulso (sufixo P):** soma **1000h** à 1ª palavra. `ADDP` = 1038h. ✅ cap. 15
 
 **Operandos** — um byte por palavra, com o tipo na frente; 2 palavras em 16 bits, 4 em 32 bits:
 
 | Operando | Prefixo | Valor | Exemplo |
 |---|---|---|---|
-| K (constante) | 80h | o próprio número | K10 = `800A 8000`; K1000 em 32 bits = `80E8 8003 8000 8000` |
-| D (registrador) | 86h | endereço em bytes = 2 × n | D0 = `8600 8600`; D4 = `8608 8600`; D10 = `8614 8600`; D0 em 32 bits = `8600 8600 8000 8000` |
+| K (constante) | 80h | o próprio número; negativo em complemento de 2 | K10 = `800A 8000`; K-5 = FFFBh = `80FB 80FF`; K1000 em 32 bits = `80E8 8003 8000 8000` |
+| D (registrador) | 86h | endereço em bytes = 2 × n | D0 = `8600 8600`; D4 = `8608 8600`; D10 = `8614 8600`; D200 = 0190h = `8690 8601`; D0 em 32 bits = `8600 8600 8000 8000` |
+| T (valor atual) | 86h / **82h** | T0 = `8600 8200` | 🟡 cap. 15 — só um exemplo; a 2ª palavra muda de 86h para 82h |
+| M (bit, em CMP) | **84h** / **80h** | M20 = `8414 8008` → endereço 0814h? (M em 0800h + 20) | 🟡 cap. 15 |
+| K4X000 (16 bits de entradas) | **84h** / **88h** | `8400 8804` | 🟡 cap. 15 — o "4" do K4 parece estar no 2º byte |
 
 Exemplos: `ADD K10 K20 D0` = `0038 800A 8000 8014 8000 8600 8600` (7 passos);
 `DADD K1000 K5000 D0` = `0039 80E8 8003 8000 8000 8088 8013 8000 8000 8600 8600 8000 8000` (13 passos).
 Os passos batem com a tela do GX Works2.
 
-Falta captura: MOV, CMP, comparações em contato (LD=…), versões de pulso (…P), K negativo, D acima de 127 (byte alto do endereço), outros operandos (KnX, KnY, KnM, T, C, V, Z).
+Exemplos da cap. 15: `MOV K-5 D200` = `0028 80FB 80FF 8690 8601`; `LD= D0 K30` = `01D0 8600 8600 801E 8000`;
+`ADDP D0 K1 D0` = `1038 8600 8600 8001 8000 8600 8600`; `CMP D0 K50 M20` = `0024 8600 8600 8032 8000 8414 8008`;
+`MOV T0 D1` = `0028 8600 8200 8602 8600`; `MOV K4X000 D2` = `0028 8400 8804 8604 8600`.
+
+Falta captura: outras comparações (LD<, LD>, AND=, OR=…), MOV/CMP em 32 bits, K negativo em 32 bits,
+e mais exemplos de T, C, M, KnX/KnY/KnM como operando para fechar a regra dos prefixos (82h, 84h, 88h).
 
 Ainda sem captura: bobina/SET/RST em relé especial (ex.: `OUT M8200`), contatos de pulso em relé especial, M1024–M7679, S, RST T/C, ANDP/ANDF/ORP/ORF.
 
