@@ -281,18 +281,22 @@ const App = {
 
     mostrarIL() {
         const c = this.comp;
+        const fx = CodigoFX.gerar(c);
         let ult = -1;
         const linhas = [];
-        c.lista.forEach((i) => {
+        c.lista.forEach((i, n) => {
             const d = this.p.degraus[i.degrau];
-            if (i.degrau !== ult && d) linhas.push(`<tr class="il-degrau"><td colspan="5">Degrau ${i.degrau + 1}${d.comentario ? ' — ' + esc(d.comentario) : ''}</td></tr>`);
+            if (i.degrau !== ult && d) linhas.push(`<tr class="il-degrau"><td colspan="6">Degrau ${i.degrau + 1}${d.comentario ? ' — ' + esc(d.comentario) : ''}</td></tr>`);
             ult = i.degrau;
-            linhas.push(`<tr><td class="mono">${i.passo}</td><td class="mono"><b>${esc(i.op)}</b></td><td class="mono">${esc(i.a)}</td><td class="mono">${i.k != null ? 'K' + i.k : ''}</td><td>${esc(this.p.rotulos[i.a] || '')}</td></tr>`);
+            const pal = fx.porInstrucao[n];
+            const erro = fx.erros.find((e) => e.n === n);
+            const cod = pal ? pal.map(CodigoFX.hex4).join(' ') : `<span class="muted" title="${escAttr(erro ? erro.msg : '')}">—</span>`;
+            linhas.push(`<tr><td class="mono">${i.passo}</td><td class="mono"><b>${esc(i.op)}</b></td><td class="mono">${esc(i.a)}</td><td class="mono">${i.k != null ? 'K' + i.k : ''}</td><td class="mono">${cod}</td><td>${esc(this.p.rotulos[i.a] || '')}</td></tr>`);
         });
         $('#tab-il tbody').innerHTML = linhas.join('');
         const usados = Ladder.dispositivos(this.p);
         const n = (t) => usados.filter((x) => x[0] === t).length;
-        $('#il-resumo').innerHTML = [`${c.lista.length} instruções`, `${c.passos} passos (o FX3U guarda até 64 000)`, `${n('X')} entradas`, `${n('Y')} saídas`, `${n('M')} relés M`, `${n('T')} temporizadores`, `${n('C')} contadores`]
+        $('#il-resumo').innerHTML = [`${c.lista.length} instruções`, `${c.passos} passos (o FX3U guarda até 64 000)`, `${n('X')} entradas`, `${n('Y')} saídas`, `${n('M')} relés M`, `${n('T')} temporizadores`, `${n('C')} contadores`, fx.completo ? 'Código FX: pronto ✔' : `Código FX: ${fx.erros.length} instrução(ões) ainda sem código confirmado`]
             .map((t) => `<span>${esc(t)}</span>`).join('');
     },
 

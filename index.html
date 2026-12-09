@@ -8,7 +8,7 @@
     <meta name="description" content="Editor e simulador de diagrama ladder para o ensino de CLP, com lista de instruções compatível com a família FX3U. Roda no navegador, sem instalar nada.">
     <link rel="icon" type="image/png" href="img/icone-instagri.png">
     <link rel="apple-touch-icon" href="img/icone-instagri-180.png">
-    <link rel="stylesheet" href="css/style.css?v=20261203c">
+    <link rel="stylesheet" href="css/style.css?v=20261209a">
 </head>
 <body>
     <header class="topbar">
@@ -112,7 +112,7 @@
                                 Pode ser digitada no modo "lista" do software de programação do fabricante.</p>
                             <div class="resumo" id="il-resumo"></div>
                             <ul class="mensagens" id="il-erros"></ul>
-                            <div class="tabela-rolagem"><table id="tab-il"><thead><tr><th>Passo</th><th>Instrução</th><th>Dispositivo</th><th>K</th><th>Rótulo</th></tr></thead><tbody></tbody></table></div>
+                            <div class="tabela-rolagem"><table id="tab-il"><thead><tr><th>Passo</th><th>Instrução</th><th>Dispositivo</th><th>K</th><th title="Código que o CLP guarda na memória (hexadecimal, uma palavra por passo)">Código FX</th><th>Rótulo</th></tr></thead><tbody></tbody></table></div>
                             <details class="regras nao-imprimir">
                                 <summary>O que significa cada instrução</summary>
                                 <ul>
@@ -211,11 +211,12 @@
 
     <div class="aviso-flutuante" id="aviso" role="status" aria-live="polite"></div>
 
-    <script src="js/ladder.js?v=20261203c"></script>
-    <script src="js/simulador.js?v=20261203c"></script>
-    <script src="js/exemplos.js?v=20261203c"></script>
-    <script src="js/jogo.js?v=20261203c"></script>
-    <script src="js/editor.js?v=20261203c"></script>
-    <script src="js/app.js?v=20261203c"></script>
+    <script src="js/ladder.js?v=20261209a"></script>
+    <script src="js/simulador.js?v=20261209a"></script>
+    <script src="js/exemplos.js?v=20261209a"></script>
+    <script src="js/codigo_fx.js?v=20261209a"></script>
+    <script src="js/jogo.js?v=20261209a"></script>
+    <script src="js/editor.js?v=20261209a"></script>
+    <script src="js/app.js?v=20261209a"></script>
 </body>
 </html>

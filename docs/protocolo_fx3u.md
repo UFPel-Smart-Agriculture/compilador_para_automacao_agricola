@@ -101,7 +101,26 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | 8–B | M (M0–M1023) | 2º dígito = 8 + (número ÷ 256); byte baixo = número mod 256. M300 = 12Ch → `9` + `2C` | cap. 11 |
 | E | C | C0 → 00h | cap. 11 |
 
-**Blocos:** `ORB` = FFF9h (cap. 11). ANB, MPS, MRD, MPP: falta ver (provavelmente FFF8h, FFFAh…). 🟡
+**Blocos e pilha** (1 palavra, sem dispositivo) — ✅ cap. 11 e 12
+
+| Instrução | Código |
+|---|---|
+| ANB | FFF8h |
+| ORB | FFF9h |
+| MPS | FFFAh |
+| MRD | FFFBh |
+| MPP | FFFCh |
+
+**Pulsos** (2 palavras: código da instrução + dispositivo) — ✅ cap. 12
+- A 2ª palavra é o dispositivo no formato `8` + tipo + número: X006 → `8406`, M10 → `880A`.
+
+| Instrução | 1ª palavra | Exemplo |
+|---|---|---|
+| LDP | 01CAh | `LDP X006` = `01CA 8406` |
+| LDF | 01CBh | `LDF X007` = `01CB 8407` |
+| PLS | 0008h | `PLS M10` = `0008 880A` |
+| PLF | 0009h | `PLF M11` = `0009 880B` |
+| ANDP / ANDF / ORP / ORF | provavelmente 01CC / 01CD / 01CE / 01CFh | 🟡 falta captura |
 
 **Temporizador e contador** (3 palavras): `OUT T0 K10` = `0600 800A 8000`; `OUT C0 K5` = `0E00 8005 8000` (cap. 11)
 - 1ª palavra: `0` + tipo (6 = T, E = C) + número.
@@ -120,6 +139,15 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 000F                              END
 ```
 Os números de passo batem com o manual: OUT T/C ocupam 3 passos, as demais 1.
+
+**Exemplo com blocos, pilha e pulsos (cap. 12):**
+```
+2400 2401 6402 FFF8 C500                          LD X000 / LD X001 / OR X002 / ANB / OUT Y000
+2403 FFFA 4404 C501 FFFB 4405 C502 FFFC C503      LD X003 / MPS / AND X004 / OUT Y001 / MRD / AND X005 / OUT Y002 / MPP / OUT Y003
+01CA 8406 0008 880A                               LDP X006 / PLS M10
+01CB 8407 0009 880B                               LDF X007 / PLF M11
+000F                                              END
+```
 
 ## Sequências observadas
 ### Connection Test (cap. 01) — resultado OK

@@ -44,7 +44,10 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 12 [futuro] Instruções aplicadas mais usadas na escola: MOV, comparação (CMP/LD=), INC/DEC, ZRST, ALT.
 13 [futuro] Registradores D e K de 32 bits; temporizadores retentivos T246–T255.
 14 [futuro] Modo SFC/STL (S, STL, RET) para sequências.
-15 [futuro] Fase 2: converter a lista de instruções no código binário de memória do CLP (pesquisa: documentação pública
+15 [resolvido 09/12/2026] Fase 2 (parcial): js/codigo_fx.js gera o código FX de LD/LDI/AND/ANI/OR/ORI/OUT/SET/RST
+   (Y, M), ANB/ORB/MPS/MRD/MPP, OUT T/C com K, LDP/LDF/PLS/PLF, END — tudo conferido com as capturas 05–12.
+   Coluna "Código FX" na etapa 3. Ainda sem código (volta com aviso, sem adivinhar): ANDP/ANDF/ORP/ORF, RST T/C,
+   relés especiais (M8000…), M ≥ 1024, S. Antiga redação: converter a lista de instruções no código binário de memória do CLP (pesquisa: documentação pública
    e comparação com programas lidos de um CLP próprio; sem descompilar software de terceiros).
 16 [futuro] Fase 3: gravar e ler o programa no CLP pela porta de programação (Web Serial API), com confirmação antes de
    gravar e cópia de segurança do programa que estava no CLP. Testar só em CLP reserva.
@@ -58,7 +61,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    07/12/2026: cap. 05 (gravação OK) — comandos E0/E1 (ler/escrever), F7 (apagar), E7/E8, B; programa em 1805Ch;
    LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
    09/12/2026: cap. 11 — ORI=7, SET=D, RST=E, tipos T=6, C=E, M=8..B (bits altos), X/Y octais; ORB=FFF9h;
-   OUT T0 K10 = 0600 800A 8000. Já dá para gerar o binário dos programas da fase 1 (falta ANB/MPS/MRD/MPP/PLS/PLF/LDP/LDF).
+   OUT T0 K10 = 0600 800A 8000.
+   09/12/2026: cap. 12 — ANB=FFF8h, MPS/MRD/MPP=FFFA/B/Ch, LDP=01CA, LDF=01CB, PLS=0008, PLF=0009 (+ palavra 8·tipo·nº).
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -72,3 +76,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
   pedaços juntada numa só, soma STX...ETX conferida, .txt e .csv gravados).
 - node tests/testes.js: 18 de 18 (app sem alteração).
 - Com o CLP de verdade: ainda não testado.
+
+=== QA — RODADA 3 (09/12/2026)
+- node tests/testes.js: 22 de 22 (4 novos: reproduz byte a byte as capturas 11 e 12, o selo das capturas 08/10
+  a partir do desenho, e recusa o que não foi capturado).
+- tools/verificar_interface.py: 0 falhas (coluna nova sem estouro em 360 px; console sem erros).

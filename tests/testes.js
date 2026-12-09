@@ -7,14 +7,15 @@
 
 'use strict';
 
-let L, S, EX, J;
+let L, S, EX, J, CF;
 if (typeof module !== 'undefined' && typeof window === 'undefined') {
     global.Ladder = L = require('../js/ladder.js');
     S = require('../js/simulador.js');
     EX = require('../js/exemplos.js');
     J = require('../js/jogo.js');
+    CF = require('../js/codigo_fx.js');
 } else {
-    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; // eslint-disable-line no-undef
+    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; CF = CodigoFX; // eslint-disable-line no-undef
 }
 
 const TESTES = [];
@@ -172,6 +173,47 @@ teste('Jogo: missões dão XP uma vez só; estado estragado é consertado', () =
     r = J.registrar(e, 'exemplo', 'pisca'); igual(r.novas.map((m) => m.id), ['exemplos']);
     igual(J.normalizar({ xp: -5, marcas: 'x', medalhas: { inventada: 1 } }), J.novoEstado());
     igual(J.nivel(0).nome, 'Aprendiz'); igual(J.nivel(100).indice, 2);
+});
+
+// ---------------------------------------------------------------- código para o CLP (fase 2)
+/** Lista no formato da tradução a partir de texto: 'LD X010', 'OUT T0 K10', 'ORB'… */
+function lista(txt) {
+    return { erros: [], lista: txt.split('/').map((x) => x.trim()).filter(Boolean).map((x) => {
+        const [op, a, k] = x.split(/\s+/);
+        return { op, a: a ? L.normalizar(a) : '', k: k ? Number(k.slice(1)) : null };
+    }) };
+}
+const hexs = (g) => g.palavras.map(CF.hex4).join(' ');
+
+teste('Código FX: reproduz a captura 11 (ORI, ORB, SET/RST, T, C, X010, M300)', () => {
+    const g = CF.gerar(lista('LD X010 / ORI M300 / OUT Y010 / LD X000 / AND X001 / LD X002 / AND X003 / ORB / OUT M100 / LD M100 / OUT T0 K10 / LD T0 / SET Y001 / LD X002 / OUT C0 K5 / LD C0 / RST Y001 / END'));
+    igual(g.erros, []);
+    igual(hexs(g), '2408 792C C508 2400 4401 2402 4403 FFF9 C864 2864 0600 800A 8000 2600 D501 2402 0E00 8005 8000 2E00 E501 000F');
+});
+
+teste('Código FX: reproduz a captura 12 (ANB, MPS/MRD/MPP, LDP/LDF, PLS/PLF)', () => {
+    const g = CF.gerar(lista('LD X000 / LD X001 / OR X002 / ANB / OUT Y000 / LD X003 / MPS / AND X004 / OUT Y001 / MRD / AND X005 / OUT Y002 / MPP / OUT Y003 / LDP X006 / PLS M10 / LDF X007 / PLF M11 / END'));
+    igual(g.erros, []);
+    igual(hexs(g), '2400 2401 6402 FFF8 C500 2403 FFFA 4404 C501 FFFB 4405 C502 FFFC C503 01CA 8406 0008 880A 01CB 8407 0009 880B 000F');
+});
+
+teste('Código FX: do desenho ao código (selo das capturas 08 e 10) e bytes no cabo', () => {
+    const selo = L.compilar(EX.projeto('selo'));
+    const g = CF.gerar(selo);
+    igual(hexs(g), '2400 6500 5401 C500 2500 C501 000F');
+    igual(CF.bytes([0x2400, 0x000F], 3), [0x00, 0x24, 0x0F, 0x00, 0xFF, 0xFF]);
+    const doisSelos = L.compilar(proj(
+        { l: [{ c: ['NA X0', 'NF X1'], s: 'OUT M0' }, { c: ['NA M0'] }], v: [[0, 0]] }, { l: [{ c: ['NA M0'], s: 'OUT Y0' }] },
+        { l: [{ c: ['NA X2', 'NF X1'], s: 'OUT M1' }, { c: ['NA M1'] }], v: [[0, 0]] }, { l: [{ c: ['NA M1'], s: 'OUT Y1' }] }));
+    igual(hexs(CF.gerar(doisSelos)), '2400 6800 5401 C800 2800 C500 2402 6801 5401 C801 2801 C501 000F');
+});
+
+teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
+    const g = CF.gerar(lista('LD M8000 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
+    igual(g.erros.map((e) => e.n), [0, 1, 4]);
+    ok(!g.completo);
+    const ex = EX.LISTA.map((e) => [e.id, CF.gerar(L.compilar(EX.projeto(e.id))).completo]);
+    igual(ex.filter(([, c]) => !c).map(([id]) => id), ['contador'], 'só o contador usa RST C0');
 });
 
 // ---------------------------------------------------------------- execução

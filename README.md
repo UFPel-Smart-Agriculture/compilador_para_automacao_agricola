@@ -48,6 +48,7 @@ index.html          página única, etapas no menu lateral
 css/style.css       identidade visual da Central de Aplicativos + partes do editor
 js/ladder.js        modelo, validação e tradução ladder → lista de instruções (puro, testável no Node)
 js/simulador.js     interpretador da lista de instruções (puro)
+js/codigo_fx.js     lista de instruções → código de máquina da família FX3U (fase 2; só o que foi confirmado em captura)
 js/exemplos.js      exemplos prontos
 js/jogo.js          missões, medalhas e níveis
 js/editor.js        desenho dos degraus em SVG

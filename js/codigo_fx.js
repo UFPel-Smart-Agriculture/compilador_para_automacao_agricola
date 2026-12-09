@@ -1,0 +1,89 @@
+/**
+ * © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
+ *
+ * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
+ * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
+ * (docs/protocolo_fx3u.md, capturas 05 a 12). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * a instrução volta com erro "ainda sem código confirmado".
+ *
+ * Funções puras: rodam no navegador e no Node (tests/testes.js).
+ */
+
+'use strict';
+
+const CodigoFX = (() => {
+    const L = (typeof Ladder !== 'undefined') ? Ladder : require('./ladder.js'); // eslint-disable-line no-undef
+
+    // 1º dígito hex da palavra, para instruções de 1 palavra com dispositivo
+    const BASICAS = { LD: 0x2, LDI: 0x3, AND: 0x4, ANI: 0x5, OR: 0x6, ORI: 0x7, OUT: 0xC, SET: 0xD, RST: 0xE };
+    const SEM_DISPOSITIVO = { ANB: 0xFFF8, ORB: 0xFFF9, MPS: 0xFFFA, MRD: 0xFFFB, MPP: 0xFFFC, END: 0x000F };
+    // instruções de 2 palavras: código + (8, tipo, número)
+    const DUAS = { LDP: 0x01CA, LDF: 0x01CB, PLS: 0x0008, PLF: 0x0009 };
+    const NOP = 0xFFFF;
+
+    /** Tipo (4 bits) e número (8 bits) de um dispositivo, ou uma mensagem de erro. Só faixas confirmadas. */
+    function dispositivo(op) {
+        const t = L.tipoDe(op), n = L.numDe(op);
+        if (t === 'X' && n <= 0xFF) return { tipo: 0x4, num: n };
+        if (t === 'Y' && n <= 0xFF) return { tipo: 0x5, num: n };
+        if (t === 'T' && n <= 0xFF) return { tipo: 0x6, num: n };
+        if (t === 'C' && n <= 199) return { tipo: 0xE, num: n };
+        if (t === 'M' && n <= 1023) return { tipo: 0x8 + (n >> 8), num: n & 0xFF };
+        return { erro: `${op}: código do dispositivo ainda não confirmado (falta captura)` };
+    }
+
+    /** Palavras de uma instrução da lista, ou { erro }. */
+    function instrucao(ins) {
+        const op = ins.op;
+        if (op in SEM_DISPOSITIVO) return { palavras: [SEM_DISPOSITIVO[op]] };
+        const d = dispositivo(ins.a);
+        if (d.erro) return { erro: d.erro };
+        const t = L.tipoDe(ins.a);
+        if (op === 'OUT' && (t === 'T' || t === 'C')) {
+            const k = Number(ins.k);
+            return { palavras: [(d.tipo << 8) | d.num, 0x8000 | (k & 0xFF), 0x8000 | ((k >> 8) & 0xFF)] };
+        }
+        if (op in DUAS) return { palavras: [DUAS[op], 0x8000 | (d.tipo << 8) | d.num] };
+        if (op in BASICAS) {
+            if (op === 'RST' && (t === 'T' || t === 'C')) return { erro: `RST ${ins.a}: código ainda não confirmado (falta captura)` };
+            if ((op === 'OUT' || op === 'SET' || op === 'RST') && t !== 'Y' && t !== 'M') return { erro: `${op} ${ins.a}: código ainda não confirmado` };
+            return { palavras: [(BASICAS[op] << 12) | (d.tipo << 8) | d.num] };
+        }
+        return { erro: `${op}: código ainda não confirmado (falta captura)` };
+    }
+
+    /**
+     * Gera o código do programa inteiro. Devolve { palavras, porInstrucao, erros, completo }.
+     * porInstrucao[i] = palavras da instrução i (ou null se não suportada).
+     */
+    function gerar(res) {
+        const out = { palavras: [], porInstrucao: [], erros: [], completo: false };
+        res.lista.forEach((ins, i) => {
+            const r = instrucao(ins);
+            if (r.erro) { out.erros.push({ n: i, degrau: ins.degrau, msg: r.erro }); out.porInstrucao.push(null); return; }
+            if (r.palavras.length !== L.passos(ins)) {
+                out.erros.push({ n: i, degrau: ins.degrau, msg: `${ins.op} ${ins.a}: tamanho do código (${r.palavras.length}) diferente do nº de passos (${L.passos(ins)})` });
+                out.porInstrucao.push(null); return;
+            }
+            out.porInstrucao.push(r.palavras);
+            out.palavras.push(...r.palavras);
+        });
+        out.completo = !out.erros.length && !res.erros.length;
+        return out;
+    }
+
+    const hex4 = (w) => w.toString(16).toUpperCase().padStart(4, '0');
+
+    /** Bytes como vão no cabo (byte baixo primeiro), completando com NOP até 'total' palavras se pedido. */
+    function bytes(palavras, total) {
+        const p = palavras.slice();
+        while (total && p.length < total) p.push(NOP);
+        const b = [];
+        p.forEach((w) => { b.push(w & 0xFF, (w >> 8) & 0xFF); });
+        return b;
+    }
+
+    return { gerar, instrucao, dispositivo, bytes, hex4, NOP };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = CodigoFX;
