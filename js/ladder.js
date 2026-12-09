@@ -219,7 +219,8 @@ const Ladder = (() => {
         if (op === 'PLS' || op === 'PLF') return 2;
         if (op === 'OUT' && (tipoDe(a) === 'T' || tipoDe(a) === 'C')) return 3;
         if (op === 'RST' && (tipoDe(a) === 'T' || tipoDe(a) === 'C')) return 2;
-        const grande = (tipoDe(a) === 'M' && numDe(a) >= 1536) || (tipoDe(a) === 'S' && (op === 'SET' || op === 'RST'));
+        const grande = (tipoDe(a) === 'M' && numDe(a) >= 1536 && !(numDe(a) >= 8000 && /^(LD|AND|OR)I?$|^ANI$/.test(op))) || // contato com M8000+ = 1 passo (cap. 13)
+            (tipoDe(a) === 'S' && (op === 'SET' || op === 'RST'));
         return grande ? 2 : 1;
     }
 

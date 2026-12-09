@@ -3,7 +3,7 @@
  *
  * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
  * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
- * (docs/protocolo_fx3u.md, capturas 05 a 12). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * (docs/protocolo_fx3u.md, capturas 05 a 13). O que ainda não foi visto numa captura NÃO é adivinhado:
  * a instrução volta com erro "ainda sem código confirmado".
  *
  * Funções puras: rodam no navegador e no Node (tests/testes.js).
@@ -29,6 +29,7 @@ const CodigoFX = (() => {
         if (t === 'T' && n <= 0xFF) return { tipo: 0x6, num: n };
         if (t === 'C' && n <= 199) return { tipo: 0xE, num: n };
         if (t === 'M' && n <= 1023) return { tipo: 0x8 + (n >> 8), num: n & 0xFF };
+        if (t === 'M' && n >= 8000 && n <= 8255) return { tipo: 0xF, num: n - 8000, especial: true }; // cap. 13
         return { erro: `${op}: código do dispositivo ainda não confirmado (falta captura)` };
     }
 
@@ -39,6 +40,8 @@ const CodigoFX = (() => {
         const d = dispositivo(ins.a);
         if (d.erro) return { erro: d.erro };
         const t = L.tipoDe(ins.a);
+        // relés especiais: só os contatos (LD, LDI, AND, ANI, OR, ORI) foram confirmados (cap. 13)
+        if (d.especial && !['LD', 'LDI', 'AND', 'ANI', 'OR', 'ORI'].includes(op)) return { erro: `${op} ${ins.a}: código ainda não confirmado (falta captura)` };
         if (op === 'OUT' && (t === 'T' || t === 'C')) {
             const k = Number(ins.k);
             return { palavras: [(d.tipo << 8) | d.num, 0x8000 | (k & 0xFF), 0x8000 | ((k >> 8) & 0xFF)] };

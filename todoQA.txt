@@ -62,6 +62,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
    09/12/2026: cap. 11 — ORI=7, SET=D, RST=E, tipos T=6, C=E, M=8..B (bits altos), X/Y octais; ORB=FFF9h;
    OUT T0 K10 = 0600 800A 8000.
+   09/12/2026: cap. 13 — contatos de M8000–M8255 = 2F + (nº − 8000), 1 palavra; LD M8000 da saída direta no barramento
+   agora gera código. passos() corrigido (contato de relé especial = 1 passo).
    09/12/2026: cap. 12 — ANB=FFF8h, MPS/MRD/MPP=FFFA/B/Ch, LDP=01CA, LDF=01CB, PLS=0008, PLF=0009 (+ palavra 8·tipo·nº).
 
 === QA — RODADA 1 (02/12/2026)
@@ -81,3 +83,4 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - node tests/testes.js: 22 de 22 (4 novos: reproduz byte a byte as capturas 11 e 12, o selo das capturas 08/10
   a partir do desenho, e recusa o que não foi capturado).
 - tools/verificar_interface.py: 0 falhas (coluna nova sem estouro em 360 px; console sem erros).
+- Rodada 3b (09/12/2026): node tests/testes.js 23 de 23 (novo: reproduz a captura 13).

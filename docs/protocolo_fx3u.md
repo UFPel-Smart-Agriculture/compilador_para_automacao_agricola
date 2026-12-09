@@ -100,6 +100,7 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | 6 | T | T0 → 00h | cap. 11 |
 | 8–B | M (M0–M1023) | 2º dígito = 8 + (número ÷ 256); byte baixo = número mod 256. M300 = 12Ch → `9` + `2C` | cap. 11 |
 | E | C | C0 → 00h | cap. 11 |
+| F | M especial M8000–M8255 (contatos) | byte baixo = número − 8000: M8000 → 00h, M8013 → 0Dh, M8122 → 7Ah, M8232 → E8h. **1 palavra só** (não 2) | cap. 13 |
 
 **Blocos e pilha** (1 palavra, sem dispositivo) — ✅ cap. 11 e 12
 
@@ -127,6 +128,8 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 - 2ª e 3ª: a constante K em dois bytes, cada um numa palavra com 80h na frente: K10 = 000Ah → `800A` (byte baixo) + `8000` (byte alto).
 
 **Fixos:** `END` = 000Fh; vazio/NOP = FFFFh.
+
+Ainda sem captura: bobina/SET/RST em relé especial (ex.: `OUT M8200`), contatos de pulso em relé especial, M1024–M7679, S, RST T/C, ANDP/ANDF/ORP/ORF.
 
 **Exemplo completo (cap. 11):**
 ```

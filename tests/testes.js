@@ -208,8 +208,16 @@ teste('Código FX: do desenho ao código (selo das capturas 08 e 10) e bytes no 
     igual(hexs(CF.gerar(doisSelos)), '2400 6800 5401 C800 2800 C500 2402 6801 5401 C801 2801 C501 000F');
 });
 
+teste('Código FX: reproduz a captura 13 (contatos de relés especiais M8000…M8232 = 2F + nº − 8000)', () => {
+    const rel = [8000, 8001, 8002, 8003, 8004, 8005, 8011, 8012, 8013, 8014, 8020, 8021, 8022, 8200, 8232, 8122, 8100, 8109];
+    const g = CF.gerar(lista(rel.map((m) => `LD M${m} / OUT Y000`).join(' / ') + ' / END'));
+    igual(g.erros, []);
+    igual(hexs(g), '2F00 C500 2F01 C500 2F02 C500 2F03 C500 2F04 C500 2F05 C500 2F0B C500 2F0C C500 2F0D C500 2F0E C500 2F14 C500 2F15 C500 2F16 C500 2FC8 C500 2FE8 C500 2F7A C500 2F64 C500 2F6D C500 000F');
+    igual(CF.gerar(lista('LD X000 / OUT M8200 / END')).erros.map((e) => e.n), [1], 'bobina em relé especial ainda não capturada');
+});
+
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
-    const g = CF.gerar(lista('LD M8000 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
+    const g = CF.gerar(lista('LD S0 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
     igual(g.erros.map((e) => e.n), [0, 1, 4]);
     ok(!g.completo);
     const ex = EX.LISTA.map((e) => [e.id, CF.gerar(L.compilar(EX.projeto(e.id))).completo]);
