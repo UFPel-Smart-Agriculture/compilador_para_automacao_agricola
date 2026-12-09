@@ -3,7 +3,7 @@
  *
  * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
  * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
- * (docs/protocolo_fx3u.md, capturas 05 a 15). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * (docs/protocolo_fx3u.md, capturas 05 a 16). O que ainda não foi visto numa captura NÃO é adivinhado:
  * a instrução volta com erro "ainda sem código confirmado".
  *
  * Funções puras: rodam no navegador e no Node (tests/testes.js).
@@ -80,24 +80,47 @@ const CodigoFX = (() => {
     // (16 bits) ou 4 palavras (32 bits), um byte por palavra com o tipo na frente: K → 80h, D → 86h (endereço em bytes = 2·n).
     const FNC = { CMP: 10, MOV: 12, ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25, 'LD=': 224 }; // só as confirmadas (cap. 14 e 15)
 
-    /** Palavras de um operando ('K10', 'D4'), ou { erro }. */
+    /**
+     * Palavras de um operando, ou { erro }. Formatos confirmados (cap. 14–16):
+     *  - K (constante): um byte por palavra com 80h na frente; negativo em complemento de 2.
+     *  - Palavra (D, T, C — valor atual): A = 86h·lo(2n), B = 8·área·hi(2n), área D = 6, T = 2, C = 4.
+     *  - Bit (M como destino do CMP, KnX/KnY/KnM): A = 84h·lo(n), B = 8·(2·Kn)·tipo, tipo X = 4, Y = 5, M = 8 (sem Kn: 2·Kn = 0).
+     */
     function operando(txt, b32) {
-        const m = /^([KD])(-?\d+)$/i.exec(String(txt).trim());
-        if (!m) return { erro: `operando ${txt}: só K e D estão implementados (T, M e KnX foram capturados, mas a regra ainda não está clara)` };
-        const t = m[1].toUpperCase(), n = Number(m[2]);
-        let valor, pref;
-        if (t === 'K') {
-            const lim = b32 ? 2147483647 : 32767;
+        const s = String(txt).trim().toUpperCase();
+        let m = /^K(-?\d+)$/.exec(s);
+        if (m) {
+            const n = Number(m[1]), lim = b32 ? 2147483647 : 32767;
             if (n < -lim - 1 || n > lim) return { erro: `${txt}: fora da faixa de ${b32 ? 32 : 16} bits` };
             if (n < 0 && b32) return { erro: `${txt}: K negativo em 32 bits ainda não confirmado (falta captura)` };
-            valor = n < 0 ? (0x10000 + n) : n; pref = 0x8000; // negativo em complemento de 2 (cap. 15: K-5 = 80FB 80FF)
-        } else {
-            if (n < 0 || n > 7999) return { erro: `${txt}: registrador fora da faixa D0–D7999` };
-            valor = 2 * n; pref = 0x8600;
+            const v = n < 0 ? (0x10000 + n) : n;
+            const bytes = b32 ? [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >>> 24) & 0xFF] : [v & 0xFF, (v >> 8) & 0xFF];
+            return { palavras: bytes.map((b) => 0x8000 | b) };
         }
-        const bytes = b32 ? [valor & 0xFF, (valor >> 8) & 0xFF, (valor >> 16) & 0xFF, (valor >>> 24) & 0xFF] : [valor & 0xFF, (valor >> 8) & 0xFF];
-        // em 32 bits o D só leva o endereço nos 2 primeiros bytes; os 2 últimos vêm 8000h (cap. 14)
-        return { palavras: bytes.map((b, i) => (t === 'D' && i >= 2 ? 0x8000 : pref | b)) };
+        m = /^([DTC])(\d+)$/.exec(s);
+        if (m) {
+            const t = m[1], n = Number(m[2]);
+            const max = { D: 7999, T: 255, C: 199 }[t];
+            if (n > max) return { erro: `${txt}: fora da faixa confirmada` };
+            if (b32 && t !== 'D') return { erro: `${txt} em 32 bits: ainda não confirmado` };
+            const a = 2 * n, area = { D: 6, T: 2, C: 4 }[t];
+            const p = [0x8600 | (a & 0xFF), 0x8000 | (area << 8) | ((a >> 8) & 0xFF)];
+            if (b32) p.push(0x8000, 0x8000); // D em 32 bits (cap. 14)
+            return { palavras: p };
+        }
+        if (b32) return { erro: `${txt} em 32 bits: ainda não confirmado` };
+        m = /^(?:K([1-4]))?([XYM])(\d+)$/.exec(s);
+        if (m) {
+            const kn = m[1] ? Number(m[1]) : 0, t = m[2], numTxt = m[3];
+            if (!kn && t !== 'M') return { erro: `${txt}: bit de X/Y como operando ainda não confirmado` };
+            if ((t === 'X' || t === 'Y') && Number(numTxt) !== 0) return { erro: `${txt}: só K…X000/K…Y000 confirmados (falta captura)` };
+            const n = parseInt(numTxt, 10);
+            if (t === 'M' && n > 255) return { erro: `${txt}: M acima de 255 como operando ainda não confirmado` };
+            if (kn && kn !== 2 && kn !== 4) return { erro: `${txt}: só K2 e K4 confirmados` };
+            const tipo = { X: 4, Y: 5, M: 8 }[t];
+            return { palavras: [0x8400 | n, 0x8000 | ((2 * kn) << 8) | tipo] };
+        }
+        return { erro: `operando ${txt}: formato ainda não confirmado (falta captura)` };
     }
 
     /** Instrução aplicada, ex.: aplicada('DADD', ['K1000', 'K5000', 'D0']). Devolve { palavras } ou { erro }. */

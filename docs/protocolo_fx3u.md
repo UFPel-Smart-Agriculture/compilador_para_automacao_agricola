@@ -152,9 +152,8 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 |---|---|---|---|
 | K (constante) | 80h | o próprio número; negativo em complemento de 2 | K10 = `800A 8000`; K-5 = FFFBh = `80FB 80FF`; K1000 em 32 bits = `80E8 8003 8000 8000` |
 | D (registrador) | 86h | endereço em bytes = 2 × n | D0 = `8600 8600`; D4 = `8608 8600`; D10 = `8614 8600`; D200 = 0190h = `8690 8601`; D0 em 32 bits = `8600 8600 8000 8000` |
-| T (valor atual) | 86h / **82h** | T0 = `8600 8200` | 🟡 cap. 15 — só um exemplo; a 2ª palavra muda de 86h para 82h |
-| M (bit, em CMP) | **84h** / **80h** | M20 = `8414 8008` → endereço 0814h? (M em 0800h + 20) | 🟡 cap. 15 |
-| K4X000 (16 bits de entradas) | **84h** / **88h** | `8400 8804` | 🟡 cap. 15 — o "4" do K4 parece estar no 2º byte |
+| T, C (valor atual) | 86h + área | como o D: A = `86`·lo(2n), B = `8`·área·hi(2n); área **D = 6, T = 2, C = 4** | T1 = `8602 8200`; T10 = `8614 8200`; C0 = `8600 8400`; C5 = `860A 8400` ✅ cap. 15–16 |
+| Bit / grupo de bits | 84h | A = `84`·nº, B = `8`·(2·Kn)·tipo; tipo **X = 4, Y = 5, M = 8**; sem Kn → 2·Kn = 0 | M0 (no CMP) = `8400 8008`; M20 = `8414 8008`; M100 = `8464 8008`; K2X000 = `8400 8404`; K4X000 = `8400 8804`; K4M0 = `8400 8808`; K4Y000 = `8400 8805` ✅ cap. 15–16 |
 
 Exemplos: `ADD K10 K20 D0` = `0038 800A 8000 8014 8000 8600 8600` (7 passos);
 `DADD K1000 K5000 D0` = `0039 80E8 8003 8000 8000 8088 8013 8000 8000 8600 8600 8000 8000` (13 passos).
@@ -165,7 +164,7 @@ Exemplos da cap. 15: `MOV K-5 D200` = `0028 80FB 80FF 8690 8601`; `LD= D0 K30` =
 `MOV T0 D1` = `0028 8600 8200 8602 8600`; `MOV K4X000 D2` = `0028 8400 8804 8604 8600`.
 
 Falta captura: outras comparações (LD<, LD>, AND=, OR=…), MOV/CMP em 32 bits, K negativo em 32 bits,
-e mais exemplos de T, C, M, KnX/KnY/KnM como operando para fechar a regra dos prefixos (82h, 84h, 88h).
+K1/K3, KnX/KnY começando fora de 000 (octal?), M acima de 255 e T/C/KnM em 32 bits.
 
 Ainda sem captura: bobina/SET/RST em relé especial (ex.: `OUT M8200`), contatos de pulso em relé especial, M1024–M7679, S, RST T/C, ANDP/ANDF/ORP/ORF.
 

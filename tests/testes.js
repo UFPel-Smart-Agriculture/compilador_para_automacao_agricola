@@ -231,8 +231,19 @@ teste('Código FX: reproduz a captura 15 (MOV, CMP, LD=, pulso P, K negativo, D2
     igual(h('MOV', 'K-5 D200'), '0028 80FB 80FF 8690 8601');
     igual(h('LD=', 'D0 K30'), '01D0 8600 8600 801E 8000');
     igual(h('ADDP', 'D0 K1 D0'), '1038 8600 8600 8001 8000 8600 8600');
-    ok(CF.aplicada('CMP', ['D0', 'K50', 'M20']).erro, 'operando M em FNC ainda sem regra');
-    ok(CF.aplicada('MOV', ['T0', 'D1']).erro, 'operando T em FNC ainda sem regra');
+    igual(h('CMP', 'D0 K50 M20'), '0024 8600 8600 8032 8000 8414 8008');
+    igual(h('MOV', 'T0 D1'), '0028 8600 8200 8602 8600');
+    igual(h('MOV', 'K4X000 D2'), '0028 8400 8804 8604 8600');
+});
+
+teste('Código FX: reproduz a captura 16 (operandos T, C, K2X, K4M, K4Y e M em CMP)', () => {
+    const linhas = [['MOV', 'T1 D1'], ['MOV', 'T10 D1'], ['MOV', 'C0 D1'], ['MOV', 'C5 D1'], ['MOV', 'K2X000 D2'], ['MOV', 'K4M0 D2'],
+        ['MOV', 'D0 K4Y000'], ['CMP', 'D0 K50 M0'], ['CMP', 'D0 K50 M100']];
+    const p = [];
+    linhas.forEach(([n, o]) => { p.push(0x2F00); const r = CF.aplicada(n, o.split(' ')); ok(!r.erro, r.erro); p.push(...r.palavras); });
+    p.push(0x000F);
+    igual(p.map(CF.hex4).join(' '), '2F00 0028 8602 8200 8602 8600 2F00 0028 8614 8200 8602 8600 2F00 0028 8600 8400 8602 8600 2F00 0028 860A 8400 8602 8600 2F00 0028 8400 8404 8604 8600 2F00 0028 8400 8808 8604 8600 2F00 0028 8600 8600 8400 8805 2F00 0024 8600 8600 8032 8000 8400 8008 2F00 0024 8600 8600 8032 8000 8464 8008 000F');
+    ok(CF.aplicada('MOV', ['K4X010', 'D0']).erro, 'K4X010 ainda não capturado');
 });
 
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
