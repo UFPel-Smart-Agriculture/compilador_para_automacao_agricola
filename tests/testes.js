@@ -216,6 +216,16 @@ teste('Código FX: reproduz a captura 13 (contatos de relés especiais M8000…M
     igual(CF.gerar(lista('LD X000 / OUT M8200 / END')).erros.map((e) => e.n), [1], 'bobina em relé especial ainda não capturada');
 });
 
+teste('Código FX: reproduz a captura 14 (ADD/SUB/MUL/DIV/INC/DEC em 16 e 32 bits, operandos K e D)', () => {
+    const linhas = [['ADD', 'K10 K20 D0'], ['SUB', 'K8 K2 D1'], ['MUL', 'K2 K10 D2'], ['DIV', 'K100 K20 D3'], ['INC', 'D4'], ['DEC', 'D4'],
+        ['DADD', 'K1000 K5000 D0'], ['DSUB', 'K10000 K9872 D2'], ['DMUL', 'K2 K10 D4'], ['DDIV', 'K4098 K1000 D6'], ['DINC', 'D8'], ['DEC', 'D10']];
+    const p = [];
+    linhas.forEach(([n, o]) => { p.push(0x2F00); const r = CF.aplicada(n, o.split(' ')); ok(!r.erro, r.erro); p.push(...r.palavras); });
+    p.push(0x000F);
+    igual(p.map(CF.hex4).join(' '), '2F00 0038 800A 8000 8014 8000 8600 8600 2F00 003A 8008 8000 8002 8000 8602 8600 2F00 003C 8002 8000 800A 8000 8604 8600 2F00 003E 8064 8000 8014 8000 8606 8600 2F00 0040 8608 8600 2F00 0042 8608 8600 2F00 0039 80E8 8003 8000 8000 8088 8013 8000 8000 8600 8600 8000 8000 2F00 003B 8010 8027 8000 8000 8090 8026 8000 8000 8604 8600 8000 8000 2F00 003D 8002 8000 8000 8000 800A 8000 8000 8000 8608 8600 8000 8000 2F00 003F 8002 8010 8000 8000 80E8 8003 8000 8000 860C 8600 8000 8000 2F00 0041 8610 8600 8000 8000 2F00 0042 8614 8600 000F');
+    ok(CF.aplicada('MOV', ['K1', 'D0']).erro, 'MOV ainda não capturado');
+});
+
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
     const g = CF.gerar(lista('LD S0 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
     igual(g.erros.map((e) => e.n), [0, 1, 4]);

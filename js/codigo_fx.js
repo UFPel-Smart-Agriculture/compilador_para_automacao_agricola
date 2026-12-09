@@ -75,6 +75,45 @@ const CodigoFX = (() => {
         return out;
     }
 
+    // ------------------------------------------------------------ instruções aplicadas (FNC) — cap. 14
+    // 1ª palavra = 10h + 2·FNC (+1 na versão de 32 bits, prefixo D). Depois, cada operando em 2 palavras
+    // (16 bits) ou 4 palavras (32 bits), um byte por palavra com o tipo na frente: K → 80h, D → 86h (endereço em bytes = 2·n).
+    const FNC = { ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25 }; // só as confirmadas
+
+    /** Palavras de um operando ('K10', 'D4'), ou { erro }. */
+    function operando(txt, b32) {
+        const m = /^([KD])(-?\d+)$/i.exec(String(txt).trim());
+        if (!m) return { erro: `operando ${txt}: só K e D confirmados (falta captura)` };
+        const t = m[1].toUpperCase(), n = Number(m[2]);
+        let valor, pref;
+        if (t === 'K') {
+            const lim = b32 ? 2147483647 : 32767;
+            if (n < -lim - 1 || n > lim) return { erro: `${txt}: fora da faixa de ${b32 ? 32 : 16} bits` };
+            if (n < 0) return { erro: `${txt}: K negativo ainda não confirmado (falta captura)` };
+            valor = n; pref = 0x8000;
+        } else {
+            if (n < 0 || n > 7999) return { erro: `${txt}: registrador fora da faixa D0–D7999` };
+            valor = 2 * n; pref = 0x8600;
+        }
+        const bytes = b32 ? [valor & 0xFF, (valor >> 8) & 0xFF, (valor >> 16) & 0xFF, (valor >>> 24) & 0xFF] : [valor & 0xFF, (valor >> 8) & 0xFF];
+        // em 32 bits o D só leva o endereço nos 2 primeiros bytes; os 2 últimos vêm 8000h (cap. 14)
+        return { palavras: bytes.map((b, i) => (t === 'D' && i >= 2 ? 0x8000 : pref | b)) };
+    }
+
+    /** Instrução aplicada, ex.: aplicada('DADD', ['K1000', 'K5000', 'D0']). Devolve { palavras } ou { erro }. */
+    function aplicada(nome, ops) {
+        const b32 = /^D/.test(nome) && !(nome in FNC);
+        const base = b32 ? nome.slice(1) : nome;
+        if (!(base in FNC)) return { erro: `${nome}: instrução aplicada ainda não confirmada (falta captura)` };
+        const p = [0x10 + 2 * FNC[base] + (b32 ? 1 : 0)];
+        for (const o of ops) {
+            const r = operando(o, b32);
+            if (r.erro) return r;
+            p.push(...r.palavras);
+        }
+        return { palavras: p };
+    }
+
     const hex4 = (w) => w.toString(16).toUpperCase().padStart(4, '0');
 
     /** Bytes como vão no cabo (byte baixo primeiro), completando com NOP até 'total' palavras se pedido. */
@@ -86,7 +125,7 @@ const CodigoFX = (() => {
         return b;
     }
 
-    return { gerar, instrucao, dispositivo, bytes, hex4, NOP };
+    return { gerar, instrucao, dispositivo, aplicada, operando, bytes, hex4, NOP };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = CodigoFX;

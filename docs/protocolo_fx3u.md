@@ -129,6 +129,31 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 
 **Fixos:** `END` = 000Fh; vazio/NOP = FFFFh.
 
+### Instruções aplicadas (FNC) — ✅ cap. 14
+**1ª palavra** = 10h + 2 × nº FNC; **+1** na versão de 32 bits (prefixo D).
+
+| Instrução | FNC | 16 bits | 32 bits (D…) |
+|---|---|---|---|
+| ADD | 20 | 0038h | 0039h |
+| SUB | 21 | 003Ah | 003Bh |
+| MUL | 22 | 003Ch | 003Dh |
+| DIV | 23 | 003Eh | 003Fh |
+| INC | 24 | 0040h | 0041h |
+| DEC | 25 | 0042h | 0043h (pela regra; não capturado) |
+
+**Operandos** — um byte por palavra, com o tipo na frente; 2 palavras em 16 bits, 4 em 32 bits:
+
+| Operando | Prefixo | Valor | Exemplo |
+|---|---|---|---|
+| K (constante) | 80h | o próprio número | K10 = `800A 8000`; K1000 em 32 bits = `80E8 8003 8000 8000` |
+| D (registrador) | 86h | endereço em bytes = 2 × n | D0 = `8600 8600`; D4 = `8608 8600`; D10 = `8614 8600`; D0 em 32 bits = `8600 8600 8000 8000` |
+
+Exemplos: `ADD K10 K20 D0` = `0038 800A 8000 8014 8000 8600 8600` (7 passos);
+`DADD K1000 K5000 D0` = `0039 80E8 8003 8000 8000 8088 8013 8000 8000 8600 8600 8000 8000` (13 passos).
+Os passos batem com a tela do GX Works2.
+
+Falta captura: MOV, CMP, comparações em contato (LD=…), versões de pulso (…P), K negativo, D acima de 127 (byte alto do endereço), outros operandos (KnX, KnY, KnM, T, C, V, Z).
+
 Ainda sem captura: bobina/SET/RST em relé especial (ex.: `OUT M8200`), contatos de pulso em relé especial, M1024–M7679, S, RST T/C, ANDP/ANDF/ORP/ORF.
 
 **Exemplo completo (cap. 11):**
