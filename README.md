@@ -56,6 +56,7 @@ js/app.js           interface: edição, simulação, arquivos, navegação
 tests/              node tests/testes.js  ou  tests/testes.html
 tools/verificar_interface.py   Playwright: etapas, edição, simulação, arquivos, 360/768/1024/1920 px
 tools/espiao_serial.py         captura da porta serial entre o software de programação e o CLP
+tools/gravador_fx.py           gravador experimental do programa no CLP (fase 3; usar só no CLP reserva)
 ```
 
 ## Testes

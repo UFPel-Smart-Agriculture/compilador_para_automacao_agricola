@@ -49,7 +49,10 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    Coluna "Código FX" na etapa 3. Ainda sem código (volta com aviso, sem adivinhar): ANDP/ANDF/ORP/ORF, RST T/C,
    relés especiais (M8000…), M ≥ 1024, S. Antiga redação: converter a lista de instruções no código binário de memória do CLP (pesquisa: documentação pública
    e comparação com programas lidos de um CLP próprio; sem descompilar software de terceiros).
-16 [futuro] Fase 3: gravar e ler o programa no CLP pela porta de programação (Web Serial API), com confirmação antes de
+16 [fazer] 09/12/2026: tools/gravador_fx.py (experimental, Python): grava só o programa repetindo a sequência
+   das capturas (E7 7660 → F7 apaga → E1 1805C → E8 7660 → B), confere D8001, capacidade 0010h e STOP antes,
+   pede "GRAVAR" e lê de volta. Testado só sem hardware (--teste e CLP simulado). Falta: 1º teste no CLP reserva.
+   Antiga redação: Fase 3: gravar e ler o programa no CLP pela porta de programação (Web Serial API), com confirmação antes de
    gravar e cópia de segurança do programa que estava no CLP. Testar só em CLP reserva.
 17 [futuro] Importar a lista de instruções em texto (.txt) e reconstruir o ladder.
 18 [futuro] Exportar PDF (pdfmake em lib/) com ladder, lista e tabela de rótulos.
@@ -102,3 +105,5 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 3g (09/12/2026): node tests/testes.js 28 de 28 (novo: reproduz a captura 18).
 - Rodada 3h (09/12/2026): node tests/testes.js 29 de 29 (novo: reproduz a captura 19).
 - Rodada 3i (09/12/2026): node tests/testes.js 30 de 30 (novo: reproduz a captura 20).
+- Rodada 3j (09/12/2026): tools/gravador_fx.py --teste OK (quadros idênticos às capturas 05); fluxo completo com CLP
+  simulado OK. A simulação pegou um erro no quadro F7 (faltava o '0' antes de FF), corrigido antes de ir ao CLP.
