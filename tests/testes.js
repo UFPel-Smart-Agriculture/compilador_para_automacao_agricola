@@ -246,6 +246,14 @@ teste('Código FX: reproduz a captura 16 (operandos T, C, K2X, K4M, K4Y e M em C
     ok(CF.aplicada('MOV', ['K4X010', 'D0']).erro, 'K4X010 ainda não capturado');
 });
 
+teste('Código FX: reproduz a captura 17 (contatos de comparação LD>=, LD<=, LD>, LD<, LD=)', () => {
+    const p = [];
+    ['LD>=', 'LD<=', 'LD>', 'LD<', 'LD='].forEach((n) => { const r = CF.aplicada(n, ['D0', 'K10']); ok(!r.erro, r.erro); p.push(...r.palavras, 0xC500); });
+    p.push(0x000F);
+    igual(p.map(CF.hex4).join(' '), '01DC 8600 8600 800A 8000 C500 01DA 8600 8600 800A 8000 C500 01D2 8600 8600 800A 8000 C500 01D4 8600 8600 800A 8000 C500 01D0 8600 8600 800A 8000 C500 000F');
+    ok(CF.aplicada('LD<>', ['D0', 'K10']).erro, 'LD<> ainda não capturado');
+});
+
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
     const g = CF.gerar(lista('LD S0 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
     igual(g.erros.map((e) => e.n), [0, 1, 4]);

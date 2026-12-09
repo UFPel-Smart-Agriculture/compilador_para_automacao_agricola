@@ -142,7 +142,12 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | DIV | 23 | 003Eh | 003Fh |
 | INC | 24 | 0040h | 0041h |
 | DEC | 25 | 0042h | 0043h (pela regra; não capturado) |
-| LD= (contato de comparação) | 224 | 01D0h | — (cap. 15) |
+| LD= | 224 | 01D0h | — (cap. 15, 17) |
+| LD> | 225 | 01D2h | — (cap. 17) |
+| LD< | 226 | 01D4h | — (cap. 17) |
+| LD<> | 228 | 01D8h (pela regra; não capturado) | |
+| LD<= | 229 | 01DAh | — (cap. 17) |
+| LD>= | 230 | 01DCh | — (cap. 17) |
 
 **Versão de pulso (sufixo P):** soma **1000h** à 1ª palavra. `ADDP` = 1038h. ✅ cap. 15
 
@@ -163,7 +168,7 @@ Exemplos da cap. 15: `MOV K-5 D200` = `0028 80FB 80FF 8690 8601`; `LD= D0 K30` =
 `ADDP D0 K1 D0` = `1038 8600 8600 8001 8000 8600 8600`; `CMP D0 K50 M20` = `0024 8600 8600 8032 8000 8414 8008`;
 `MOV T0 D1` = `0028 8600 8200 8602 8600`; `MOV K4X000 D2` = `0028 8400 8804 8604 8600`.
 
-Falta captura: outras comparações (LD<, LD>, AND=, OR=…), MOV/CMP em 32 bits, K negativo em 32 bits,
+Falta captura: LD<>, AND=…/OR=… (FNC 232–246), MOV/CMP em 32 bits, K negativo em 32 bits,
 K1/K3, KnX/KnY começando fora de 000 (octal?), M acima de 255 e T/C/KnM em 32 bits.
 
 Ainda sem captura: bobina/SET/RST em relé especial (ex.: `OUT M8200`), contatos de pulso em relé especial, M1024–M7679, S, RST T/C, ANDP/ANDF/ORP/ORF.

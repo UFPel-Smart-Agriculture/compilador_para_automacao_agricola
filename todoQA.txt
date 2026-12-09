@@ -62,6 +62,7 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
    09/12/2026: cap. 11 — ORI=7, SET=D, RST=E, tipos T=6, C=E, M=8..B (bits altos), X/Y octais; ORB=FFF9h;
    OUT T0 K10 = 0600 800A 8000.
+   09/12/2026: cap. 17 — LD= 01D0, LD> 01D2, LD< 01D4, LD<= 01DA, LD>= 01DC (regra 10h + 2·FNC vale também aqui).
    09/12/2026: cap. 16 (gravado 2x, idêntico) — operandos fechados: palavra (D/T/C) = 86·lo(2n), 8·área·hi(2n),
    área D=6, T=2, C=4; bit/Kn = 84·n, 8·(2·Kn)·tipo (X=4, Y=5, M=8). Implementado em CodigoFX.operando().
    09/12/2026: cap. 15 — MOV=0028h, CMP=0024h, LD==01D0h (FNC 224), pulso P = +1000h, K negativo em complemento de 2,
@@ -93,3 +94,4 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 3c (09/12/2026): node tests/testes.js 24 de 24 (novo: reproduz a captura 14 byte a byte).
 - Rodada 3d (09/12/2026): node tests/testes.js 25 de 25 (novo: reproduz a captura 15).
 - Rodada 3e (09/12/2026): node tests/testes.js 26 de 26 (novo: reproduz a captura 16; capturas 15 completas).
+- Rodada 3f (09/12/2026): node tests/testes.js 27 de 27 (novo: reproduz a captura 17).
