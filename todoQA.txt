@@ -57,6 +57,8 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    07/12/2026: cap. 01 (Connection Test) — quadro STX…ETX+soma, ENQ/ACK, comando 0 (leitura), D8001=24241, D8101=16241.
    07/12/2026: cap. 05 (gravação OK) — comandos E0/E1 (ler/escrever), F7 (apagar), E7/E8, B; programa em 1805Ch;
    LD X000=2400h, OUT Y000=C500h, END=000Fh, NOP=FFFFh.
+   09/12/2026: cap. 11 — ORI=7, SET=D, RST=E, tipos T=6, C=E, M=8..B (bits altos), X/Y octais; ORB=FFF9h;
+   OUT T0 K10 = 0600 800A 8000. Já dá para gerar o binário dos programas da fase 1 (falta ANB/MPS/MRD/MPP/PLS/PLF/LDP/LDF).
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).

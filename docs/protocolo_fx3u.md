@@ -75,43 +75,51 @@ CLP→PC:  STX  <dados em ASCII hex>  ETX  <soma>
 | 18044h–1805Bh | 24 | zeros (palavra-chave/senha vazia) | 🟡 |
 | **1805Ch** | 2 por passo | **início do programa** | ✅ |
 
-### Codificação das instruções (cada passo = 1 palavra de 16 bits, byte baixo primeiro) — ✅ cap. 05
-| Instrução | Código | Bytes no cabo |
+### Codificação das instruções — ✅ cap. 05 a 11
+Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
+
+**Instruções básicas** (1 palavra): `[instrução][tipo] [número]`
+- 1º dígito hex = instrução; 2º dígito = tipo do dispositivo (+ bits altos do número); byte baixo = número.
+
+| 1º dígito | Instrução | Fonte |
 |---|---|---|
-| `LD X000` | 2400h | `00 24` |
-| `LDI X000` | 3400h | `00 34` | (cap. 06)
-| `AND X001` | 4401h | `01 44` | (cap. 07)
-| `AND X002` | 4402h | `02 44` | (cap. 07)
-| `AND X003` | 4403h | `03 44` | (cap. 07)
-| `OR Y000` | 6500h | `00 65` | (cap. 08)
-| `ANI X001` | 5401h | `01 54` | (cap. 08)
-| `OR M0` | 6800h | `00 68` | (cap. 09)
-| `OUT M0` | C800h | `00 C8` | (cap. 09)
-| `LD M0` | 2800h | `00 28` | (cap. 09)
-| `LD X002` / `OR M1` / `OUT M1` / `LD M1` / `OUT Y001` | 2402h / 6801h / C801h / 2801h / C501h | | (cap. 10) |
-| `OUT Y000` | C500h | `00 C5` |
-| `END` | 000Fh | `0F 00` |
-| `NOP` (vazio) | FFFFh | `FF FF` |
+| 2 | LD | cap. 05 |
+| 3 | LDI | cap. 06 |
+| 4 | AND | cap. 07 |
+| 5 | ANI | cap. 08 |
+| 6 | OR | cap. 08 |
+| 7 | ORI | cap. 11 |
+| C | OUT (Y, M) | cap. 05 |
+| D | SET | cap. 11 |
+| E | RST | cap. 11 |
 
-**Regra:** byte alto = instrução + tipo de dispositivo; byte baixo = número do dispositivo. ✅ (cap. 06 e 07)
-- O byte alto se divide em dois dígitos hex: **1º dígito = instrução**, **2º dígito = tipo de dispositivo**. ✅ (cap. 05–08)
+| 2º dígito | Dispositivo | Número | Fonte |
+|---|---|---|---|
+| 4 | X | octal convertido: X010 → 08h | cap. 11 |
+| 5 | Y | octal convertido: Y010 → 08h | cap. 11 |
+| 6 | T | T0 → 00h | cap. 11 |
+| 8–B | M (M0–M1023) | 2º dígito = 8 + (número ÷ 256); byte baixo = número mod 256. M300 = 12Ch → `9` + `2C` | cap. 11 |
+| E | C | C0 → 00h | cap. 11 |
 
-| 1º dígito | Instrução | | 2º dígito | Dispositivo |
-|---|---|---|---|---|
-| 2 | LD | | 4 | X |
-| 3 | LDI | | 5 | Y |
-| 4 | AND | | 8 | M (M0–M255, pelo menos) ✅ cap. 09 |
-| | | | ? | S, T, C e M acima de 255 (falta ver) |
-| 5 | ANI | | | |
-| 6 | OR | | | |
-| 7 | ORI (provável) 🟡 | | | |
-| C | OUT | | | |
+**Blocos:** `ORB` = FFF9h (cap. 11). ANB, MPS, MRD, MPP: falta ver (provavelmente FFF8h, FFFAh…). 🟡
 
-- Byte baixo = número do dispositivo: X000 = 00h, X001 = 01h, X002 = 02h, X003 = 03h, Y000 = 00h, Y001 = 01h, M0 = 00h, M1 = 01h.
-- Gravar o mesmo programa duas vezes gera exatamente os mesmos bytes (cap. 10): a codificação é determinística. ✅
-- Falta ver X010 em diante (octal: X010 = 08h?) e os outros tipos (Y, M, T, C) nos contatos.
+**Temporizador e contador** (3 palavras): `OUT T0 K10` = `0600 800A 8000`; `OUT C0 K5` = `0E00 8005 8000` (cap. 11)
+- 1ª palavra: `0` + tipo (6 = T, E = C) + número.
+- 2ª e 3ª: a constante K em dois bytes, cada um numa palavra com 80h na frente: K10 = 000Ah → `800A` (byte baixo) + `8000` (byte alto).
 
-Falta descobrir: como o número do dispositivo entra no código (X001, Y001, M, T, C) e os códigos de AND, OR, ANI, ANB, ORB, MPS, SET, RST, temporizador etc.
+**Fixos:** `END` = 000Fh; vazio/NOP = FFFFh.
+
+**Exemplo completo (cap. 11):**
+```
+2408 792C C508                    LD X010 / ORI M300 / OUT Y010
+2400 4401 2402 4403 FFF9 C864     LD X000 / AND X001 / LD X002 / AND X003 / ORB / OUT M100
+2864 0600 800A 8000               LD M100 / OUT T0 K10
+2600 D501                         LD T0 / SET Y001
+2402 0E00 8005 8000               LD X002 / OUT C0 K5
+2E00 E501                         LD C0 / RST Y001
+000F                              END
+```
+Os números de passo batem com o manual: OUT T/C ocupam 3 passos, as demais 1.
 
 ## Sequências observadas
 ### Connection Test (cap. 01) — resultado OK
