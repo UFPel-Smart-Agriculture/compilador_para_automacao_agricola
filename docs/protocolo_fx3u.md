@@ -152,6 +152,8 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | COS | 131 | — | 0117h (cap. 18) |
 | TAN | 132 | — | 0119h (cap. 18) |
 | ATAN | 135 | — | 011Fh (cap. 18) |
+| RD3A (lê entrada analógica) | 176 | 0170h | (cap. 20) |
+| WR3A (escreve saída analógica) | 177 | 0172h | (cap. 20) |
 | LD= | 224 | 01D0h | — (cap. 15, 17) |
 | LD> | 225 | 01D2h | — (cap. 17) |
 | LD< | 226 | 01D4h | — (cap. 17) |

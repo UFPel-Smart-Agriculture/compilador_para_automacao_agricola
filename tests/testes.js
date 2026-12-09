@@ -269,6 +269,14 @@ teste('Código FX: reproduz a captura 19 (BIN, BCD, FLT, INT de 16 bits)', () =>
     igual(p.map(CF.hex4).join(' '), '2F00 0115 8600 8600 8000 8000 8604 8600 8000 8000 2F00 0036 8600 8600 8604 8600 2F00 0034 8600 8600 8604 8600 2F00 0072 8600 8600 8604 8600 2F00 0112 8600 8600 8604 8600 000F');
 });
 
+teste('Código FX: reproduz a captura 20 (RD3A e WR3A, entradas e saídas analógicas)', () => {
+    const h = (n, o) => CF.aplicada(n, o.split(' ')).palavras.map(CF.hex4).join(' ');
+    igual(h('RD3A', 'K0 K0 D0'), '0170 8000 8000 8000 8000 8600 8600');
+    igual(h('RD3A', 'K0 K4 D4'), '0170 8000 8000 8004 8000 8608 8600');
+    igual(h('WR3A', 'K0 K1 D1'), '0172 8000 8000 8001 8000 8602 8600');
+    igual(CF.instrucao({ op: 'LD', a: 'M8011' }).palavras, [0x2F0B]);
+});
+
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
     const g = CF.gerar(lista('LD S0 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
     igual(g.erros.map((e) => e.n), [0, 1, 4]);

@@ -3,7 +3,7 @@
  *
  * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
  * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
- * (docs/protocolo_fx3u.md, capturas 05 a 19). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * (docs/protocolo_fx3u.md, capturas 05 a 20). O que ainda não foi visto numa captura NÃO é adivinhado:
  * a instrução volta com erro "ainda sem código confirmado".
  *
  * Funções puras: rodam no navegador e no Node (tests/testes.js).
@@ -81,7 +81,7 @@ const CodigoFX = (() => {
     const FNC = { CMP: 10, MOV: 12, ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25,
         'LD=': 224, 'LD>': 225, 'LD<': 226, 'LD<=': 229, 'LD>=': 230,
         SQR: 48, EXP: 124, SIN: 130, COS: 131, TAN: 132, ATAN: 135,
-        BCD: 18, BIN: 19, FLT: 49, INT: 129 }; // só as confirmadas (cap. 14, 15, 17, 18 e 19)
+        BCD: 18, BIN: 19, FLT: 49, INT: 129, RD3A: 176, WR3A: 177 }; // só as confirmadas (cap. 14, 15, 17–20)
     const SO_32 = ['SQR', 'EXP', 'SIN', 'COS', 'TAN', 'ATAN']; // capturadas só na versão D (32 bits)
 
     /**
