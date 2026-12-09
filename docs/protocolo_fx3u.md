@@ -142,6 +142,12 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | DIV | 23 | 003Eh | 003Fh |
 | INC | 24 | 0040h | 0041h |
 | DEC | 25 | 0042h | 0043h (pela regra; não capturado) |
+| SQR (raiz quadrada) | 48 | — | 0071h (cap. 18) |
+| EXP (exponencial) | 124 | — | 0109h (cap. 18) |
+| SIN | 130 | — | 0115h (cap. 18) |
+| COS | 131 | — | 0117h (cap. 18) |
+| TAN | 132 | — | 0119h (cap. 18) |
+| ATAN | 135 | — | 011Fh (cap. 18) |
 | LD= | 224 | 01D0h | — (cap. 15, 17) |
 | LD> | 225 | 01D2h | — (cap. 17) |
 | LD< | 226 | 01D4h | — (cap. 17) |

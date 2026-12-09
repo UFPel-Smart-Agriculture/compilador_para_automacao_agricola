@@ -3,7 +3,7 @@
  *
  * Fase 2: traduz a lista de instruções (js/ladder.js) para o código que o CLP da família FX3U guarda na memória
  * de programa (uma palavra de 16 bits por passo). A tabela vem só das capturas do cabo do nosso próprio CLP
- * (docs/protocolo_fx3u.md, capturas 05 a 17). O que ainda não foi visto numa captura NÃO é adivinhado:
+ * (docs/protocolo_fx3u.md, capturas 05 a 18). O que ainda não foi visto numa captura NÃO é adivinhado:
  * a instrução volta com erro "ainda sem código confirmado".
  *
  * Funções puras: rodam no navegador e no Node (tests/testes.js).
@@ -79,7 +79,9 @@ const CodigoFX = (() => {
     // 1ª palavra = 10h + 2·FNC (+1 na versão de 32 bits, prefixo D). Depois, cada operando em 2 palavras
     // (16 bits) ou 4 palavras (32 bits), um byte por palavra com o tipo na frente: K → 80h, D → 86h (endereço em bytes = 2·n).
     const FNC = { CMP: 10, MOV: 12, ADD: 20, SUB: 21, MUL: 22, DIV: 23, INC: 24, DEC: 25,
-        'LD=': 224, 'LD>': 225, 'LD<': 226, 'LD<=': 229, 'LD>=': 230 }; // só as confirmadas (cap. 14, 15 e 17)
+        'LD=': 224, 'LD>': 225, 'LD<': 226, 'LD<=': 229, 'LD>=': 230,
+        SQR: 48, EXP: 124, SIN: 130, COS: 131, TAN: 132, ATAN: 135 }; // só as confirmadas (cap. 14, 15, 17 e 18)
+    const SO_32 = ['SQR', 'EXP', 'SIN', 'COS', 'TAN', 'ATAN']; // capturadas só na versão D (32 bits)
 
     /**
      * Palavras de um operando, ou { erro }. Formatos confirmados (cap. 14–16):
@@ -132,6 +134,7 @@ const CodigoFX = (() => {
         if (!(base in FNC) && /P$/.test(base)) { pulso = true; base = base.slice(0, -1); }
         if (!(base in FNC)) return { erro: `${nome}: instrução aplicada ainda não confirmada (falta captura)` };
         if (b32 && (base === 'MOV' || base === 'CMP' || base.startsWith('LD'))) return { erro: `${nome}: versão de 32 bits ainda não confirmada` };
+        if (!b32 && SO_32.includes(base)) return { erro: `${nome}: só a versão D${base} (32 bits) foi capturada` };
         if (pulso && b32) return { erro: `${nome}: versão de pulso em 32 bits ainda não confirmada` };
         // pulso (sufixo P) soma 1000h (cap. 15: ADDP = 1038h)
         const p = [0x10 + 2 * FNC[base] + (b32 ? 1 : 0) + (pulso ? 0x1000 : 0)];
