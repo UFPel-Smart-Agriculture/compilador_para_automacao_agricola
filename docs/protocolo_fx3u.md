@@ -136,6 +136,8 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 |---|---|---|---|
 | CMP | 10 | 0024h | — (cap. 15) |
 | MOV | 12 | 0028h | — (cap. 15) |
+| BCD (binário → BCD) | 18 | 0034h | (cap. 19) |
+| BIN (BCD → binário) | 19 | 0036h | (cap. 19) |
 | ADD | 20 | 0038h | 0039h |
 | SUB | 21 | 003Ah | 003Bh |
 | MUL | 22 | 003Ch | 003Dh |
@@ -143,7 +145,9 @@ Cada passo é uma palavra de 16 bits, enviada com o byte baixo primeiro.
 | INC | 24 | 0040h | 0041h |
 | DEC | 25 | 0042h | 0043h (pela regra; não capturado) |
 | SQR (raiz quadrada) | 48 | — | 0071h (cap. 18) |
+| FLT (inteiro → ponto flutuante) | 49 | 0072h | (cap. 19) |
 | EXP (exponencial) | 124 | — | 0109h (cap. 18) |
+| INT (ponto flutuante → inteiro) | 129 | 0112h | (cap. 19) |
 | SIN | 130 | — | 0115h (cap. 18) |
 | COS | 131 | — | 0117h (cap. 18) |
 | TAN | 132 | — | 0119h (cap. 18) |

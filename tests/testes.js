@@ -262,6 +262,13 @@ teste('Código FX: reproduz a captura 18 (DSIN, DCOS, DTAN, DATAN, DSQR, DEXP)',
     ok(CF.aplicada('SIN', ['D0', 'D2']).erro, 'SIN de 16 bits não existe/não capturado');
 });
 
+teste('Código FX: reproduz a captura 19 (BIN, BCD, FLT, INT de 16 bits)', () => {
+    const p = [0x2F00, ...CF.aplicada('DSIN', ['D0', 'D2']).palavras];
+    ['BIN', 'BCD', 'FLT', 'INT'].forEach((n) => { p.push(0x2F00); const r = CF.aplicada(n, ['D0', 'D2']); ok(!r.erro, r.erro); p.push(...r.palavras); });
+    p.push(0x000F);
+    igual(p.map(CF.hex4).join(' '), '2F00 0115 8600 8600 8000 8000 8604 8600 8000 8000 2F00 0036 8600 8600 8604 8600 2F00 0034 8600 8600 8604 8600 2F00 0072 8600 8600 8604 8600 2F00 0112 8600 8600 8604 8600 000F');
+});
+
 teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar', () => {
     const g = CF.gerar(lista('LD S0 / ANDP X001 / OUT Y000 / LD X000 / RST C0 / END'));
     igual(g.erros.map((e) => e.n), [0, 1, 4]);
