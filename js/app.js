@@ -583,12 +583,15 @@ const App = {
     // ------------------------------------------------------------ navegação e avisos
     rota() {
         let s = (location.hash || '#projeto').slice(1);
+        const gravar = s === 'gravar'; // atalho: etapa 4, já no cartão "Gravar no CLP"
+        if (gravar) s = 'arquivo';
         if (!SECOES.includes(s)) s = 'projeto';
         SECOES.forEach((x) => { $(`#sec-${x}`).hidden = x !== s; });
         $$('.sidebar-link').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === '#' + s));
         if (s === 'lista') this.marcar('lista');
         this.menu(false);
         window.scrollTo(0, 0);
+        if (gravar) { this.estadoCLP(); $('#card-clp').scrollIntoView({ block: 'start' }); }
     },
     menu(abrir) {
         document.body.classList.toggle('sidebar-aberta', abrir);

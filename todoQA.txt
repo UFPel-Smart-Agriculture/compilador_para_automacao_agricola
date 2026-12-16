@@ -56,6 +56,7 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    1) escolher porta e verificar (D8001, capacidade, RUN/STOP), 2) confirmar e gravar; bloqueia se houver erro, código
    incompleto, mais de 127 passos, CLP em RUN ou sem confirmação; lê de volta e confere. Branch gravar-clp.
    Falta: 1º teste com CLP de verdade; programas com mais de 127 passos (vários E1 seguidos, falta captura).
+   16/12/2026: botões "⬇ Gravar no CLP" nas etapas 2 e 3 (atalho #gravar, abre a etapa 4 no cartão de gravação).
    Antiga redação: Fase 3: gravar e ler o programa no CLP pela porta de programação (Web Serial API), com confirmação antes de
    gravar e cópia de segurança do programa que estava no CLP. Testar só em CLP reserva.
 17 [futuro] Importar a lista de instruções em texto (.txt) e reconstruir o ladder.
