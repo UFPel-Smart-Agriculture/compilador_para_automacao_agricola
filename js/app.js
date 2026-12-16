@@ -349,7 +349,15 @@ const App = {
             ${p === def && ligada ? '<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-desligar" title="O simulador volta a usar só as entradas do painel">Ligada ✓ · desligar</button>'
         : `<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-usar" data-planta="${escAttr(p.id)}">Usar esta planta</button>`}</div>`).join('');
         $('#pl-titulo').textContent = `${def.icone} ${def.nome}${ligada ? '' : ' (desligada)'}`;
-        $('#pl-descricao').textContent = ligada ? (sim ? 'Simulando: segure os botões para acionar.' : 'Clique em ▶ Simular para o programa comandar a planta.') : 'Clique em "Usar esta planta" para ligar a cena ao simulador.';
+        // Programa feito para outra coisa (ex.: o selo do início) não lê os sensores da planta: avisa em vez de deixar o aluno perdido.
+        const sensoresPl = def.io.filter((i) => i.tipo === 'sensor').map((i) => i.op);
+        const lidos = ((this.comp && this.comp.lista) || []).map((l) => l.a);
+        const usa = sensoresPl.some((op) => lidos.includes(op));
+        const desc = $('#pl-descricao');
+        desc.classList.toggle('msg-aviso', ligada && !usa);
+        desc.textContent = !ligada ? 'Clique em "Usar esta planta" para ligar a cena ao simulador.'
+            : !usa ? `⚠ O programa aberto ("${this.p.nome}") não usa os sensores do portão (${sensoresPl.join(', ')}), então o portão não vai funcionar direito. Clique em 📥 Carregar programa de exemplo ou faça o seu usando as entradas e saídas da tabela.`
+                : sim ? 'Simulando: aperte X000 (abrir) ou X001 (fechar) nos Comandos.' : 'Clique em ▶ Simular para o programa comandar a planta.';
         $('#pl-cena').innerHTML = def.desenhar(e, on);
         const dis = !sim || !ligada ? ' disabled' : '';
         $('#pl-botoes').innerHTML = def.io.filter((i) => i.tipo === 'botao').map((i) => `<button type="button" class="sim-x${on(i.op) ? ' on' : ''}" data-plx="${escAttr(i.op)}"${dis} title="Segure para acionar"><b>${esc(i.op)}</b><small>${esc(i.nome)}</small></button>`).join('')
@@ -637,7 +645,7 @@ const App = {
         SECOES.forEach((x) => { $(`#sec-${x}`).hidden = x !== s; });
         $$('.sidebar-link').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === '#' + s));
         if (s === 'lista') this.marcar('lista');
-        if (s === 'plantas') this.desenharPlanta();
+        if (s === 'plantas') { if (!this.pl.ligada) this.usarPlanta(this.pl.def.id); else this.desenharPlanta(); }
         if (s === 'ladder' && this.sim) { this.desenhar(); this.atualizarPainel(); }
         this.menu(false);
         window.scrollTo(0, 0);

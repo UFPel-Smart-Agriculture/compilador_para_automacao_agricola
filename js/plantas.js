@@ -27,7 +27,7 @@ const Plantas = (() => {
             { op: 'X004', nome: 'Fotocélula (carro no portão)', tipo: 'sensor' },
             { op: 'Y000', nome: 'Motor abrir', tipo: 'saida' },
             { op: 'Y001', nome: 'Motor fechar', tipo: 'saida' },
-            { op: 'Y002', nome: 'Sinaleiro', tipo: 'saida' }
+            { op: 'Y002', nome: 'Sinaleiro', tipo: 'saida', motor: false }
         ],
         falhas: [
             { id: 'fca', nome: 'Fim de curso aberto (X002) quebrado: nunca fecha o contato' },

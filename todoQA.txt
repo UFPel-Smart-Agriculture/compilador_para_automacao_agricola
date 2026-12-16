@@ -134,3 +134,6 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - tools/verificar_plantas.py: 0 falhas (exemplo carregado na própria aba, portão abre até 100 %, fotocélula para o
   fechamento, sem alarme; sem estouro em 360/768/1024/1920 px; console sem erros).
 - tools/verificar_interface.py e tools/verificar_gravador.py: 0 falhas.
+- Rodada 5b (16/12/2026): ajuste após teste do usuário — a planta liga sozinha ao abrir a aba e avisa quando o
+  programa aberto não usa os sensores do portão (o selo do início liga Y000 e Y001 juntos → alarme). Testes: node
+  35 de 35; verificar_plantas/interface/gravador 0 falhas.
