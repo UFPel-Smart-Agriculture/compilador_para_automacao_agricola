@@ -256,6 +256,15 @@ td input[type=text] { width: 100%; }
 .lampada b { font-family: Consolas, monospace; color: var(--teal); }
 .lampada small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* gravar no CLP */
+.aviso-clp { background: #fdf6e0; border-left: 4px solid var(--amarelo); padding: .5rem .7rem; border-radius: 6px; margin: .6rem 0; font-size: .9rem; }
+.clp-linha { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; margin: .5rem 0; }
+.clp-linha .campo { margin: 0; }
+.clp-confirma { display: flex; gap: .4rem; align-items: flex-start; margin: .6rem 0; font-size: .9rem; }
+.clp-log { margin: .4rem 0 .6rem 1.2rem; font-size: .86rem; font-family: Consolas, 'Courier New', monospace; }
+.clp-log li.erro { color: var(--perigo); font-weight: 700; }
+.clp-log li.ok { color: #1f7a44; font-weight: 700; }
+
 /* passos/contagem */
 .resumo { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
 .resumo span { font-size: .82rem; background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; padding: .1rem .6rem; }

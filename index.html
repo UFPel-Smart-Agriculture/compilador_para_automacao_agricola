@@ -8,7 +8,7 @@
     <meta name="description" content="Editor e simulador de diagrama ladder para o ensino de CLP, com lista de instruções compatível com a família FX3U. Roda no navegador, sem instalar nada.">
     <link rel="icon" type="image/png" href="img/icone-instagri.png">
     <link rel="apple-touch-icon" href="img/icone-instagri-180.png">
-    <link rel="stylesheet" href="css/style.css?v=20261209a">
+    <link rel="stylesheet" href="css/style.css?v=20261216a">
 </head>
 <body>
     <header class="topbar">
@@ -28,7 +28,7 @@
                 <a class="sidebar-link" href="#projeto"><span class="sidebar-num">1</span><span>Projeto e exemplos</span></a>
                 <a class="sidebar-link" href="#ladder"><span class="sidebar-num">2</span><span>Ladder e simulação</span></a>
                 <a class="sidebar-link" href="#lista"><span class="sidebar-num">3</span><span>Lista de instruções</span></a>
-                <a class="sidebar-link" href="#arquivo"><span class="sidebar-num">4</span><span>Salvar e exportar</span></a>
+                <a class="sidebar-link" href="#arquivo"><span class="sidebar-num">4</span><span>Salvar, exportar e gravar no CLP</span></a>
                 <span class="sidebar-grupo">Jogo e ajuda</span>
                 <a class="sidebar-link" href="#missoes"><span class="sidebar-num">🏅</span><span>Missões e medalhas</span></a>
                 <a class="sidebar-link" href="#ajuda"><span class="sidebar-num">❓</span><span>Ajuda e atalhos</span></a>
@@ -130,7 +130,7 @@
                     <!-- 4. Arquivo -->
                     <section class="secao nao-imprimir-secao" id="sec-arquivo" data-secao="arquivo" hidden>
                         <div class="card">
-                            <h1>4. Salvar e exportar</h1>
+                            <h1>4. Salvar, exportar e gravar no CLP</h1>
                             <p>O projeto é guardado sozinho neste navegador. Para levar para outro computador ou entregar ao professor, salve o arquivo.</p>
                             <p style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem">
                                 <button type="button" class="btn btn-primary" data-acao="salvar">💾 Salvar projeto (.json)</button>
@@ -139,11 +139,26 @@
                                 <button type="button" class="btn btn-secondary" data-acao="imprimir">🖨️ Imprimir ladder e lista</button>
                             </p>
                         </div>
-                        <div class="card aviso-legal">
-                            <h2>Gravar no CLP</h2>
-                            <p>A gravação direta no CLP pelo cabo de programação ainda <b>não está disponível</b> (está prevista para uma próxima fase).
-                                Por enquanto, exporte a lista de instruções e digite-a no software de programação do fabricante, no modo lista.</p>
-                            <p class="muted">Este app é independente: não é produto nem tem ligação com a Mitsubishi Electric. "FX3U" e "MELSEC" são marcas do seu dono e aparecem só para indicar compatibilidade.</p>
+                        <div class="card" id="card-clp">
+                            <h2>🔌 Gravar no CLP</h2>
+                            <p>Grava o programa direto no CLP da família FX3U pelo cabo de programação. Funciona no <b>Chrome</b> ou no <b>Edge</b>
+                                do computador (celular e Firefox não têm acesso à porta serial). Grava só o programa; os parâmetros que já estão no CLP ficam como estão.</p>
+                            <p class="aviso-clp"><b>⚠ Experimental.</b> Use primeiro num CLP de teste. O programa que está no CLP é <b>apagado</b>.
+                                Antes de gravar, coloque o CLP em <b>STOP</b> e feche o software do fabricante (só um programa por vez pode usar a porta).</p>
+                            <ul class="mensagens" id="clp-estado"></ul>
+                            <div class="clp-linha">
+                                <div class="campo"><label for="clp-baud">Velocidade</label>
+                                    <select id="clp-baud" title="A mesma velocidade configurada para o cabo (no nosso FX3U: 38 400 bps)">
+                                        <option value="38400" selected>38 400 bps</option><option value="19200">19 200 bps</option><option value="9600">9 600 bps</option>
+                                    </select></div>
+                                <button type="button" class="btn btn-secondary" data-acao="clp-conectar" id="btn-clp-conectar" title="Escolhe a porta do cabo e lê o modelo e o estado do CLP (não grava nada)">1. 🔌 Escolher porta e verificar CLP</button>
+                            </div>
+                            <div id="clp-info" class="resumo"></div>
+                            <label class="clp-confirma"><input type="checkbox" id="clp-ok"> Entendo que o programa que está no CLP será apagado e trocado por este.</label>
+                            <p><button type="button" class="btn btn-primary" data-acao="clp-gravar" id="btn-clp-gravar" disabled>2. ⬇ Gravar no CLP</button></p>
+                            <ol class="clp-log" id="clp-log"></ol>
+                            <p class="muted">Sem o cabo? Exporte a lista de instruções e digite-a no software do fabricante, no modo lista.
+                                Este app é independente: não é produto nem tem ligação com a Mitsubishi Electric. "FX3U" e "MELSEC" são marcas do seu dono e aparecem só para indicar compatibilidade.</p>
                         </div>
                     </section>
 
@@ -211,12 +226,13 @@
 
     <div class="aviso-flutuante" id="aviso" role="status" aria-live="polite"></div>
 
-    <script src="js/ladder.js?v=20261209a"></script>
-    <script src="js/simulador.js?v=20261209a"></script>
-    <script src="js/exemplos.js?v=20261209a"></script>
-    <script src="js/codigo_fx.js?v=20261209a"></script>
-    <script src="js/jogo.js?v=20261209a"></script>
-    <script src="js/editor.js?v=20261209a"></script>
-    <script src="js/app.js?v=20261209a"></script>
+    <script src="js/ladder.js?v=20261216a"></script>
+    <script src="js/simulador.js?v=20261216a"></script>
+    <script src="js/exemplos.js?v=20261216a"></script>
+    <script src="js/codigo_fx.js?v=20261216a"></script>
+    <script src="js/gravador.js?v=20261216a"></script>
+    <script src="js/jogo.js?v=20261216a"></script>
+    <script src="js/editor.js?v=20261216a"></script>
+    <script src="js/app.js?v=20261216a"></script>
 </body>
 </html>
