@@ -391,6 +391,33 @@ teste('Planta portão: falha no fim de curso aberto faz o motor forçar; desenho
     igual(CF.gerar(L.compilar(EX.projeto('portao'))).completo, true, 'o exemplo do portão pode ser gravado no CLP');
 });
 
+teste("Planta caixa d'água: o exemplo liga no nível baixo, desliga no alto e fecha o ciclo sem alarme", () => {
+    const r = rodarPlanta(EX.projeto('caixa'), 'caixa', 60000, null, 50);
+    igual(r.e.alarmes, []);
+    ok(r.eventos.filter((x) => x === true).length >= 2, 'ciclos completos: ' + JSON.stringify(r.eventos));
+    ok(r.e.nivel > 0.15 && r.e.nivel < 0.95, 'nível dentro da faixa: ' + r.e.nivel);
+    // torneira fechada: enche até o alto e a bomba para de vez
+    const r2 = rodarPlanta(EX.projeto('caixa'), 'caixa', 30000, (t, s, e) => { if (t === 0) { e.nivel = 0.1; e.torneira = false; } }, 50);
+    igual(r2.e.alarmes, []);
+    ok(r2.e.nivel >= 0.9 && r2.e.nivel < 0.95 && !S.ler(r2.s, 'Y000'), 'parou no alto: ' + r2.e.nivel);
+    // chave desligada: a bomba não liga
+    const r3 = rodarPlanta(EX.projeto('caixa'), 'caixa', 3000, (t, s, e) => { if (t === 0) { e.nivel = 0.1; e.chave = false; } }, 50);
+    ok(!S.ler(r3.s, 'Y000') && S.ler(r3.s, 'Y001'), 'chave desligada: bomba parada e lâmpada de nível baixo acesa');
+});
+
+teste("Planta caixa d'água: sem selo dá liga-desliga; boia alta travada transborda; sem bomba seca", () => {
+    const semSelo = proj({ l: [{ c: ['NF X1'], s: 'OUT Y0' }] });
+    const r = rodarPlanta(semSelo, 'caixa', 30000, null, 50);
+    ok(r.e.alarmes.some((a) => a.id === 'partidas'), 'liga-desliga');
+    const r2 = rodarPlanta(EX.projeto('caixa'), 'caixa', 30000, (t, s, e) => { if (t === 0) e.nivel = 0.1; e.falhas.alta = true; e.torneira = false; }, 50);
+    ok(r2.e.alarmes.some((a) => a.id === 'transbordo'), 'transbordo');
+    const r3 = rodarPlanta(proj({ l: [{ c: ['NA X0'], s: 'OUT Y1' }] }), 'caixa', 15000, null, 50);
+    ok(r3.e.alarmes.some((a) => a.id === 'seca'), 'secou');
+    const def = PL.porId('caixa');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('caixa'))).completo, true, 'o exemplo da caixa pode ser gravado no CLP');
+});
+
 // ---------------------------------------------------------------- execução
 async function executar(saida) {
     let falhas = 0;

@@ -107,6 +107,16 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'caixa', icone: '💧', nome: "Caixa d'água (planta virtual)", planta: 'caixa',
+            descricao: "Com a chave X000 ligada, a bomba Y000 liga quando a água desce abaixo da boia baixa (X002) e fica ligada pelo selo até a água chegar na boia alta (X001). Lâmpada Y001 acesa com nível baixo. Teste na aba \"Plantas virtuais\".",
+            pulso: false,
+            rotulos: { X000: 'Chave liga sistema', X001: 'Boia nível alto', X002: 'Boia nível baixo', Y000: 'Bomba', Y001: 'Lâmpada nível baixo' },
+            degraus: [
+                { com: 'Liga a bomba no nível baixo (X002 aberto); o selo segura até a boia alta (X001)', l: [{ c: ['NF X2', 'NF X1', 'NA X0'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] },
+                { com: 'Lâmpada de nível baixo', l: [{ c: ['NF X2'], s: 'OUT Y1' }] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

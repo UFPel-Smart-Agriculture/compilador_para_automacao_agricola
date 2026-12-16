@@ -89,7 +89,11 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    sensores X sozinha. Primeira planta: portão elétrico deslizante (X000 abrir, X001 fechar, X002/X003 fins de curso,
    X004 fotocélula; Y000/Y001 motor, Y002 sinaleiro), com carro, alarmes (motor nos dois sentidos, batida no carro,
    motor forçando o batente), falhas simuladas de fim de curso, desafios, exemplo pronto e missão "Portão sem acidente".
-23 [futuro] Outras plantas: caixa d'água (bomba, sensores de mínimo e máximo), esteira com contagem, misturador.
+23 [resolvido 16/12/2026] Planta caixa d'água: bomba Y000 enche do poço; boias X001 (alto) e X002 (baixo); chave X000;
+   lâmpada de nível baixo Y001; torneira (consumo) ligável; alarmes de transbordo, caixa seca e liga-desliga da bomba
+   (programa sem selo); falhas de boia travada; exemplo com selo e missão "Caixa sempre com água".
+   Botões extras das plantas viraram genéricos (extras/alternar) — o carro do portão também.
+24 [futuro] Outras plantas: esteira com contagem de peças, misturador com tempo.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -137,3 +141,6 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 5b (16/12/2026): ajuste após teste do usuário — a planta liga sozinha ao abrir a aba e avisa quando o
   programa aberto não usa os sensores do portão (o selo do início liga Y000 e Y001 juntos → alarme). Testes: node
   35 de 35; verificar_plantas/interface/gravador 0 falhas.
+- Rodada 5c (16/12/2026): caixa d'água — node 37 de 37 (2 novos: ciclos completos sem alarme, para no alto com
+  torneira fechada, chave desligada; sem selo dá liga-desliga, boia alta travada transborda, sem bomba seca; exemplo
+  gera código completo). verificar_plantas (portão + caixa), verificar_interface e verificar_gravador: 0 falhas.

@@ -19,6 +19,7 @@ const Plantas = (() => {
         nome: 'Portão elétrico',
         descricao: 'Portão deslizante com motor de dois sentidos, dois fins de curso, fotocélula de segurança e sinaleiro. O portão leva 5 s de um lado ao outro.',
         exemplo: 'portao',
+        dicaSim: 'Simulando: aperte X000 (abrir) ou X001 (fechar) nos Comandos; o 🚗 põe um carro no portão.',
         io: [
             { op: 'X000', nome: 'Botão abrir', tipo: 'botao' },
             { op: 'X001', nome: 'Botão fechar', tipo: 'botao' },
@@ -53,6 +54,15 @@ const Plantas = (() => {
 
         /** O carro só entra com o portão bem aberto; sai a qualquer momento. */
         podeCarro(e) { return e.carro || e.pos >= 0.6; },
+
+        /** Botões extras da cena (não são entradas do CLP). */
+        extras(e) { return [{ id: 'carro', icone: '🚗', rotulo: e.carro ? 'Tirar o carro' : 'Pôr carro no portão', on: !!e.carro, titulo: 'Põe ou tira um carro no vão do portão (aciona a fotocélula)' }]; },
+        /** Alterna um extra; devolve um aviso se não der. */
+        alternar(e, id) {
+            if (id !== 'carro') return null;
+            if (!this.podeCarro(e)) return 'O portão está quase fechado: o carro não passa.';
+            e.carro = !e.carro; return null;
+        },
 
         /**
          * Um passo da física. y(op) diz se a saída está ligada. dt em ms. Devolve eventos (para missões).
@@ -122,7 +132,117 @@ const Plantas = (() => {
         }
     };
 
-    const LISTA = [portao];
+    // ------------------------------------------------------------ caixa d'água com bomba e boias de nível alto e baixo
+    const caixa = {
+        id: 'caixa',
+        icone: '💧',
+        nome: "Caixa d'água",
+        descricao: "Bomba que enche a caixa d'água a partir do poço, com boia de nível alto e boia de nível baixo; a casa gasta água pela torneira. A bomba enche de 20 % a 90 % em uns 10 s.",
+        exemplo: 'caixa',
+        dicaSim: 'Simulando: abra ou feche a torneira e veja a bomba ligar no nível baixo e desligar no alto.',
+        io: [
+            { op: 'X000', nome: 'Chave liga o sistema', tipo: 'chave' },
+            { op: 'X001', nome: 'Boia de nível ALTO (água em cima dela)', tipo: 'sensor' },
+            { op: 'X002', nome: 'Boia de nível BAIXO (água em cima dela)', tipo: 'sensor' },
+            { op: 'Y000', nome: 'Bomba', tipo: 'saida' },
+            { op: 'Y001', nome: 'Lâmpada de nível baixo', tipo: 'saida' }
+        ],
+        falhas: [
+            { id: 'alta', nome: 'Boia ALTA (X001) travada embaixo: nunca avisa que encheu' },
+            { id: 'baixa', nome: 'Boia BAIXA (X002) travada em cima: sempre diz que tem água' }
+        ],
+        desafios: [
+            'Com o exemplo: deixe a caixa esvaziar pela torneira. A bomba liga sozinha no nível baixo e desliga no alto?',
+            'Troque o programa por um só degrau "NF X001 → Y000" e veja o alarme de liga-desliga. Por que o selo resolve?',
+            'Ligue a falha da boia alta: como proteger contra transbordo? (dica: um temporizador que desliga a bomba se ela ficar ligada tempo demais)'
+        ],
+        ALTO: 0.9, BAIXO: 0.2,
+        ENCHE: 0.12,   // fração da caixa por segundo com a bomba ligada
+        GASTA: 0.05,   // fração por segundo com a torneira aberta
+
+        novo() { return { nivel: 0.55, torneira: true, chave: true, alarmes: [], falhas: {}, bomba: false, ligouEm: null, partidas: [], t: 0 }; },
+
+        sensores(e) {
+            return {
+                X000: !!e.chave,
+                X001: e.nivel >= this.ALTO && !e.falhas.alta,
+                X002: e.nivel >= this.BAIXO || !!e.falhas.baixa
+            };
+        },
+
+        extras(e) {
+            return [
+                { id: 'chave', icone: e.chave ? '🟢' : '⚪', rotulo: e.chave ? 'X000 chave: ligada' : 'X000 chave: desligada', on: !!e.chave, titulo: 'Chave liga/desliga do sistema (entrada X000)' },
+                { id: 'torneira', icone: '🚰', rotulo: e.torneira ? 'Fechar a torneira' : 'Abrir a torneira', on: !!e.torneira, titulo: 'A casa gastando água (a caixa esvazia)' }
+            ];
+        },
+        alternar(e, id) {
+            if (id === 'chave') e.chave = !e.chave;
+            if (id === 'torneira') e.torneira = !e.torneira;
+            return null;
+        },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, bomba = y('Y000');
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const ev = {};
+            e.t += s;
+            if (bomba && !e.bomba) {                         // bomba partiu
+                e.ligouEm = e.nivel;
+                e.partidas = e.partidas.filter((t) => e.t - t < 15).concat(e.t);
+                if (e.partidas.length >= 4) alarme('partidas', '⚙ A bomba está ligando e desligando sem parar (4 partidas em 15 s). Falta o selo: ligar no nível baixo e só desligar no alto.');
+            }
+            if (!bomba && e.bomba) {                         // bomba parou
+                if (e.ligouEm !== null && e.ligouEm <= this.BAIXO + 0.05 && e.nivel >= this.ALTO - 0.02) ev.cicloCompleto = !e.alarmes.length;
+                e.ligouEm = null;
+            }
+            e.bomba = bomba;
+            let n = e.nivel + (bomba ? this.ENCHE * s : 0) - (e.torneira ? this.GASTA * s : 0);
+            if (n >= 1) { n = 1; if (bomba) alarme('transbordo', '💦 A caixa transbordou! A bomba continuou ligada com a caixa cheia.'); }
+            if (n <= 0) { n = 0; if (e.torneira) alarme('seca', '🚱 A caixa secou: a casa ficou sem água. A bomba deveria ter ligado no nível baixo.'); }
+            e.nivel = n;
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300;
+            const cx = 320, cy = 40, cw = 200, ch = 200;          // caixa
+            const agua = e.nivel * ch;
+            const yNivel = (f) => cy + ch - f * ch;
+            const bomba = on('Y000'), lamp = on('Y001');
+            const boia = (f, ativo, rot) => `<g><line x1="${cx + cw}" y1="${yNivel(f)}" x2="${cx + cw + 22}" y2="${yNivel(f)}" stroke="#2c3a3a" stroke-width="2"/>
+                <circle cx="${cx + cw - 12}" cy="${yNivel(f)}" r="9" fill="${ativo ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a"/>
+                <text x="${cx + cw + 26}" y="${yNivel(f) + 4}" class="pl-rot">${rot}</text></g>`;
+            const cano = `M120 250 L120 20 L${cx + 40} 20 L${cx + 40} ${cy + 6}`;
+            const gotas = e.torneira ? `<g class="pl-gotas"><line x1="${cx + 30}" y1="${cy + ch + 34}" x2="${cx + 30}" y2="${H - 10}" stroke="#4aa3df" stroke-width="5" stroke-dasharray="6 8"/></g>` : '';
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Caixa d'água: ${Math.round(e.nivel * 100)}% cheia">
+              <rect x="0" y="262" width="${W}" height="38" fill="#e3ebe9"/>
+              <rect x="20" y="236" width="130" height="50" rx="4" fill="#cfe8f7" stroke="#2c3a3a"/>
+              <text x="85" y="282" text-anchor="middle" class="pl-rot">poço</text>
+              <path d="${cano}" fill="none" stroke="#9aa9a6" stroke-width="10"/>
+              ${bomba ? `<path d="${cano}" fill="none" stroke="#4aa3df" stroke-width="5" stroke-dasharray="10 10" class="pl-fluxo"/>` : ''}
+              <g transform="translate(140,150)">
+                <rect width="96" height="60" rx="6" fill="${bomba ? '#d9f6c0' : '#fff'}" stroke="${bomba ? '#1f9d55' : '#2c3a3a'}" stroke-width="${bomba ? 3 : 1.5}"/>
+                <text x="48" y="26" text-anchor="middle" class="pl-tit">BOMBA</text>
+                <text x="48" y="46" text-anchor="middle" class="pl-rot">Y000 ${bomba ? 'ligada' : 'desligada'}</text>
+              </g>
+              <rect x="${cx}" y="${cy + ch - agua}" width="${cw}" height="${agua}" fill="#7cc4ef"/>
+              <rect x="${cx}" y="${cy}" width="${cw}" height="${ch}" fill="none" stroke="#2c3a3a" stroke-width="4" rx="3"/>
+              <text x="${cx + cw / 2}" y="${cy + ch - agua / 2 + 6}" text-anchor="middle" class="pl-tit">${Math.round(e.nivel * 100)} %</text>
+              ${boia(this.ALTO, on('X001'), 'X001 alto')}
+              ${boia(this.BAIXO, on('X002'), 'X002 baixo')}
+              <path d="M${cx + 30} ${cy + ch} L${cx + 30} ${cy + ch + 24}" stroke="#9aa9a6" stroke-width="8"/>
+              <rect x="${cx + 18}" y="${cy + ch + 20}" width="24" height="12" rx="3" fill="${e.torneira ? '#4aa3df' : '#9aa9a6'}"/>
+              ${gotas}
+              <text x="${cx + 52}" y="${cy + ch + 32}" class="pl-rot">torneira ${e.torneira ? 'aberta' : 'fechada'}</text>
+              <circle cx="272" cy="120" r="13" fill="${lamp ? '#ffb300' : '#d4dbd9'}" stroke="#2c3a3a"${lamp ? ' class="pl-pisca"' : ''}/>
+              <text x="272" y="98" text-anchor="middle" class="pl-rot">Y001</text>
+              <text x="272" y="150" text-anchor="middle" class="pl-rot">nível baixo</text>
+            </svg>`;
+        }
+    };
+
+    const LISTA = [portao, caixa];
     const porId = (id) => LISTA.find((p) => p.id === id) || null;
 
     return { LISTA, porId, escX };
