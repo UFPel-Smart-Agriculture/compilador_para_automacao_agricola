@@ -18,6 +18,8 @@ compatível com a família FX3U. Roda no navegador, sem instalar nada (HTML + CS
 - **Arquivos**: o projeto fica salvo no navegador; salvar/abrir em `.json` (com nome do app e versão, aceita arquivos
   antigos); exportar a lista em `.txt`; imprimir ladder e lista.
 - **Exemplos prontos**: partida com selo, SET/RST, liga com atraso, pisca-pisca, contador de peças, semáforo.
+- **Plantas virtuais**: o programa comanda uma máquina animada (portão elétrico com motor, fins de curso, fotocélula
+  e sinaleiro); a cena aciona os sensores sozinha e acusa erros como motor nos dois sentidos ou batida no carro.
 - **Missões e medalhas** (mesmo padrão do Apoio à Escrita de Patentes).
 - Atalhos de teclado: F5 NA, F6 NF, F7 bobina, F8 temporizador, F9 fio, Shift+F9 vertical, F3 simular, Ctrl+Z/Y.
 
@@ -51,6 +53,7 @@ js/simulador.js     interpretador da lista de instruções (puro)
 js/codigo_fx.js     lista de instruções → código de máquina da família FX3U (fase 2; só o que foi confirmado em captura)
 js/gravador.js      gravação do programa no CLP pela porta de programação (fase 3; Web Serial, Chrome/Edge)
 js/exemplos.js      exemplos prontos
+js/plantas.js       plantas virtuais (modelo e desenho de cada máquina; puro, testável no Node)
 js/jogo.js          missões, medalhas e níveis
 js/editor.js        desenho dos degraus em SVG
 js/app.js           interface: edição, simulação, arquivos, navegação
@@ -59,12 +62,14 @@ tools/verificar_interface.py   Playwright: etapas, edição, simulação, arquiv
 tools/espiao_serial.py         captura da porta serial entre o software de programação e o CLP
 tools/gravador_fx.py           gravador experimental do programa no CLP (fase 3; usar só no CLP reserva)
 tools/verificar_gravador.py    Playwright: tela "Gravar no CLP" com uma porta serial falsa
+tools/verificar_plantas.py     Playwright: aba Plantas virtuais (portão)
 ```
 
 ## Testes
 ```
 node tests/testes.js
 python3 tools/verificar_interface.py
+python3 tools/verificar_plantas.py
 ```
 
 ## Aviso

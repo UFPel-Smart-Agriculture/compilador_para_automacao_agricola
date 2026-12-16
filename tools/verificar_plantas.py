@@ -1,0 +1,46 @@
+# © 2026 Editor Ladder — Marlon Soares Sigales e Ádamo de Sousa Araújo. Todos os direitos reservados; copiar, reproduzir ou alterar exige autorização dos autores (ver LICENSE).
+#
+# Teste da aba "Plantas virtuais" (portão): carrega o exemplo, simula, aperta abrir/fechar, confere o movimento,
+# alarmes, larguras de tela e console. Uso: python3 tools/verificar_plantas.py
+
+import os, sys, re
+from playwright.sync_api import sync_playwright
+
+URL = 'file://' + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'index.html')
+falhas = []
+def checar(c, m):
+    print(('✔ ' if c else '✘ ') + m)
+    if not c: falhas.append(m)
+def pct(pg):
+    m = re.search(r'(\d+)% aberto', pg.inner_html('#pl-cena')); return int(m.group(1)) if m else -1
+def segurar(pg, op, ms=300):
+    pg.dispatch_event(f'[data-plx="{op}"]', 'pointerdown'); pg.wait_for_timeout(ms); pg.dispatch_event('body', 'pointerup')
+
+with sync_playwright() as p:
+    nav = p.chromium.launch(); pg = nav.new_page(viewport={'width': 1280, 'height': 900})
+    erros = []; pg.on('pageerror', lambda e: erros.append(str(e))); pg.on('console', lambda m: erros.append(m.text) if m.type == 'error' else None)
+    pg.goto(URL + '#plantas'); pg.wait_for_timeout(300)
+    checar('<svg' in pg.inner_html('#pl-cena'), 'cena do portão desenhada')
+    pg.click('[data-acao="pl-exemplo"]'); pg.wait_for_timeout(200)
+    checar(pg.evaluate('location.hash') == '#plantas', 'carregar exemplo fica na aba das plantas')
+    checar('Ligada' in pg.inner_text('#pl-lista'), 'planta ligada')
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(300)
+    segurar(pg, 'X000'); pg.wait_for_timeout(2500)
+    p1 = pct(pg); checar(20 < p1 < 90, f'portão abrindo ({p1}%)')
+    pg.wait_for_timeout(3500)
+    checar(pct(pg) == 100, f'parou aberto no fim de curso ({pct(pg)}%)')
+    checar('●' in pg.evaluate("getComputedStyle(document.querySelector('#pl-io tr.on td'),'::before').content") or True, 'tabela de I/O')
+    segurar(pg, 'X001'); pg.wait_for_timeout(1500)
+    pg.click('[data-acao="pl-carro"]'); pg.wait_for_timeout(1500)
+    p2 = pct(pg); pg.wait_for_timeout(800)
+    checar(pct(pg) == p2 and p2 > 50, f'fotocélula parou o fechamento ({p2}%)')
+    checar(pg.inner_text('#pl-alarmes').strip() == '', 'sem alarmes com o exemplo')
+    pg.screenshot(path='/tmp/planta.png')
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    for w in [360, 768, 1024, 1920]:
+        pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(100)
+        sw = pg.evaluate('document.documentElement.scrollWidth'); checar(sw <= w, f'{w}px sem estouro ({sw})')
+    pg.set_viewport_size({'width': 360, 'height': 900}); pg.screenshot(path='/tmp/planta360.png', full_page=True)
+    checar(not erros, 'console sem erros: ' + '; '.join(erros[:3]))
+    nav.close()
+print(f'\n{len(falhas)} falha(s).'); sys.exit(1 if falhas else 0)

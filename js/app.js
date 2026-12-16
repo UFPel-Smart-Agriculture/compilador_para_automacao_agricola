@@ -13,7 +13,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const escAttr = esc;
 
 const CHAVE_PROJETO = 'editor-ladder-projeto';
-const SECOES = ['projeto', 'ladder', 'lista', 'arquivo', 'missoes', 'ajuda'];
+const SECOES = ['projeto', 'ladder', 'lista', 'arquivo', 'plantas', 'missoes', 'ajuda'];
 const NC = Ladder.NC;
 
 const FERRAMENTAS = [
@@ -313,14 +313,51 @@ const App = {
         $('#exemplos').innerHTML = Exemplos.LISTA.map((e) => `<div class="exemplo"><b>${e.icone} ${esc(e.nome)}</b><p>${esc(e.descricao)}</p>
             <button type="button" class="btn btn-secondary btn-sm" data-exemplo="${escAttr(e.id)}">Carregar e abrir ▶</button></div>`).join('');
     },
-    carregarExemplo(id) {
+    carregarExemplo(id, ficar) {
         const ex = Exemplos.LISTA.find((e) => e.id === id), p = Exemplos.projeto(id);
         if (!p) return;
         this.parar();
         this.mudar(() => { this.p = p; this.cursor = { d: 0, r: 0, c: 0 }; this.exemploIntacto = true; }, `Exemplo "${ex.nome}" carregado (↶ volta ao anterior).`);
         $('#sim-pulso').checked = !!ex.pulso;
         this.marcar('exemplo', id);
-        location.hash = '#ladder';
+        if (ex.planta) this.usarPlanta(ex.planta);
+        if (!ficar) location.hash = '#ladder';
+    },
+
+    // ------------------------------------------------------------ plantas virtuais (js/plantas.js)
+    pl: { def: Plantas.LISTA[0], e: Plantas.LISTA[0].novo(), ligada: false },
+    usarPlanta(id) {
+        const def = Plantas.porId(id);
+        if (!def) return;
+        if (this.pl.def !== def) this.pl = { def, e: def.novo(), ligada: true };
+        this.pl.ligada = true;
+        this.aplicarSensores();
+        this.desenharPlanta();
+    },
+    /** Copia os sensores da cena para as entradas X do simulador. */
+    aplicarSensores() {
+        if (!this.sim || !this.pl.ligada) return;
+        const sen = this.pl.def.sensores(this.pl.e);
+        Object.keys(sen).forEach((op) => Simulador.entrada(this.sim, op, sen[op]));
+    },
+    desenharPlanta() {
+        if (!$('#pl-cena')) return;
+        const { def, e, ligada } = this.pl;
+        const sim = this.sim, sen = def.sensores(e);
+        const on = (op) => (sim ? Simulador.ler(sim, op) : (op in sen ? sen[op] : false));
+        $('#pl-lista').innerHTML = Plantas.LISTA.map((p) => `<div class="exemplo${p === def && ligada ? ' ativa' : ''}"><b>${p.icone} ${esc(p.nome)}</b><p>${esc(p.descricao)}</p>
+            ${p === def && ligada ? '<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-desligar" title="O simulador volta a usar só as entradas do painel">Ligada ✓ · desligar</button>'
+        : `<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-usar" data-planta="${escAttr(p.id)}">Usar esta planta</button>`}</div>`).join('');
+        $('#pl-titulo').textContent = `${def.icone} ${def.nome}${ligada ? '' : ' (desligada)'}`;
+        $('#pl-descricao').textContent = ligada ? (sim ? 'Simulando: segure os botões para acionar.' : 'Clique em ▶ Simular para o programa comandar a planta.') : 'Clique em "Usar esta planta" para ligar a cena ao simulador.';
+        $('#pl-cena').innerHTML = def.desenhar(e, on);
+        const dis = !sim || !ligada ? ' disabled' : '';
+        $('#pl-botoes').innerHTML = def.io.filter((i) => i.tipo === 'botao').map((i) => `<button type="button" class="sim-x${on(i.op) ? ' on' : ''}" data-plx="${escAttr(i.op)}"${dis} title="Segure para acionar"><b>${esc(i.op)}</b><small>${esc(i.nome)}</small></button>`).join('')
+            + `<button type="button" class="sim-x${e.carro ? ' on' : ''}" data-acao="pl-carro" title="Põe ou tira um carro no vão do portão (aciona a fotocélula)"><b>🚗</b><small>${e.carro ? 'Tirar o carro' : 'Pôr carro no portão'}</small></button>`;
+        $('#pl-io').innerHTML = def.io.map((i) => `<tr class="${on(i.op) ? 'on' : 'off'}"><td>${esc(i.op)}</td><td>${esc(i.nome)}</td><td class="muted">${i.tipo === 'saida' ? 'saída' : i.tipo === 'sensor' ? 'sensor (a cena aciona)' : 'botão'}</td></tr>`).join('');
+        $('#pl-alarmes').innerHTML = e.alarmes.length ? e.alarmes.map((a) => `<li class="msg-erro">${esc(a.texto)}</li>`).join('') + '<li class="msg-aviso">Use ↺ Reiniciar planta depois de corrigir o programa.</li>' : '';
+        $('#pl-falhas').innerHTML = def.falhas.map((f) => `<label><input type="checkbox" data-falha="${escAttr(f.id)}"${e.falhas[f.id] ? ' checked' : ''}> ${esc(f.nome)}</label>`).join('');
+        $('#pl-desafios').innerHTML = def.desafios.map((d) => `<li>${esc(d)}</li>`).join('');
     },
 
     // ------------------------------------------------------------ simulação
@@ -331,8 +368,7 @@ const App = {
         if (this.comp.lista.length <= 1) { this.aviso('O programa ainda está vazio: ponha contatos e uma saída.'); return; }
         this.sim = Simulador.novo(this.comp.lista);
         this.simUltimo = performance.now();
-        $('#btn-simular').textContent = '■ Parar';
-        $('#btn-simular').classList.replace('btn-primary', 'btn-perigo');
+        ['#btn-simular', '#btn-simular-pl'].forEach((b) => { $(b).textContent = '■ Parar'; $(b).classList.replace('btn-primary', 'btn-perigo'); });
         $('#sim-estado').textContent = 'Simulando (RUN)';
         $('#sim-estado').classList.add('rodando');
         $$('#ferramentas .ferramenta').forEach((b) => { b.disabled = true; });
@@ -346,8 +382,8 @@ const App = {
         if (!this.sim) return;
         clearInterval(this.simTimer);
         this.sim = null;
-        $('#btn-simular').textContent = '▶ Simular';
-        $('#btn-simular').classList.replace('btn-perigo', 'btn-primary');
+        ['#btn-simular', '#btn-simular-pl'].forEach((b) => { $(b).textContent = '▶ Simular'; $(b).classList.replace('btn-perigo', 'btn-primary'); });
+        this.desenharPlanta();
         $('#sim-estado').textContent = 'Editando';
         $('#sim-estado').classList.remove('rodando');
         $$('#ferramentas .ferramenta').forEach((b) => { b.disabled = false; });
@@ -361,12 +397,23 @@ const App = {
         const agora = performance.now();
         const dt = Math.min(500, Math.max(1, agora - this.simUltimo));
         this.simUltimo = agora;
+        const pl = this.pl.ligada ? this.pl : null;
+        if (pl) this.aplicarSensores();
         Simulador.varrer(s, dt);
+        if (pl) {
+            const ev = pl.def.passo(pl.e, (op) => Simulador.ler(s, op), dt);
+            this.aplicarSensores();
+            if (ev.cicloCompleto) this.marcar(pl.def.id);
+        }
         // missões ligadas à simulação
         if (Object.keys(s.bits).some((k) => k[0] === 'Y')) this.marcar('saidaLigada');
         if (Object.values(s.t).some((t) => t.on)) this.marcar('tempo');
         if (Object.values(s.c).some((c) => c.on)) this.marcar('contagem');
-        if (forcar || agora - this.simDesenho > 90) { this.simDesenho = agora; this.desenhar(); this.atualizarPainel(); }
+        if (forcar || agora - this.simDesenho > 90) {
+            this.simDesenho = agora;
+            if (!$('#sec-ladder').hidden) { this.desenhar(); this.atualizarPainel(); }
+            if (!$('#sec-plantas').hidden) this.desenharPlanta();
+        }
     },
     montarPainel() {
         const usados = Ladder.dispositivos(this.p);
@@ -379,6 +426,7 @@ const App = {
             grupo('🔁 Relés M', usados.filter((o) => o[0] === 'M' || o[0] === 'S').map((op) => `<span class="lampada" data-lamp="${escAttr(op)}"><i></i><b>${esc(op)}</b><small>${rot(op)}</small></span>`)) +
             grupo('⏱️ Temporizadores e 🔢 contadores', usados.filter((o) => o[0] === 'T' || o[0] === 'C').map((op) => `<span class="lampada" data-lamp="${escAttr(op)}"><i></i><b>${esc(op)}</b><small data-val="${escAttr(op)}"></small></span>`));
         if (!xs.length) $('#sim-painel').insertAdjacentHTML('afterbegin', '<p class="muted">O programa não usa entradas X.</p>');
+        if (this.pl.ligada) $('#sim-painel').insertAdjacentHTML('afterbegin', `<p class="muted">🏭 Planta "${esc(this.pl.def.nome)}" ligada: ${esc(this.pl.def.io.filter((i) => i.tipo === 'sensor').map((i) => i.op).join(', '))} vêm da cena (aba Plantas virtuais).</p>`);
         $('#sim-painel').hidden = false;
     },
     atualizarPainel() {
@@ -589,6 +637,8 @@ const App = {
         SECOES.forEach((x) => { $(`#sec-${x}`).hidden = x !== s; });
         $$('.sidebar-link').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === '#' + s));
         if (s === 'lista') this.marcar('lista');
+        if (s === 'plantas') this.desenharPlanta();
+        if (s === 'ladder' && this.sim) { this.desenhar(); this.atualizarPainel(); }
         this.menu(false);
         window.scrollTo(0, 0);
         if (gravar) { this.estadoCLP(); $('#card-clp').scrollIntoView({ block: 'start' }); }
@@ -630,6 +680,14 @@ const App = {
                     'add-degrau': () => this.mudar(() => { this.p.degraus.push(Ladder.degrauVazio()); this.cursor = { d: this.p.degraus.length - 1, r: 0, c: 0 }; }, 'Degrau novo no fim.'),
                     novo: () => { this.parar(); this.mudar(() => { this.p = Ladder.novoProjeto(); this.cursor = { d: 0, r: 0, c: 0 }; }, 'Programa em branco (↶ volta ao anterior).'); },
                     'exportar-il': () => this.exportarIL(), 'copiar-il': () => this.copiarIL(), imprimir: () => window.print(),
+                    'pl-usar': () => this.usarPlanta(a.dataset.planta), 'pl-desligar': () => { this.pl.ligada = false; this.desenharPlanta(); this.aviso('Planta desligada do simulador.'); },
+                    'pl-exemplo': () => { this.usarPlanta(this.pl.def.id); this.carregarExemplo(this.pl.def.exemplo, true); },
+                    'pl-reiniciar': () => { const f = this.pl.e.falhas; this.pl.e = this.pl.def.novo(); this.pl.e.falhas = f; this.aplicarSensores(); this.desenharPlanta(); },
+                    'pl-carro': () => {
+                        const e = this.pl.e;
+                        if (!this.pl.def.podeCarro(e)) { this.aviso('O portão está quase fechado: o carro não passa.'); return; }
+                        e.carro = !e.carro; this.aplicarSensores(); this.desenharPlanta();
+                    },
                     'clp-conectar': () => this.conectarCLP(), 'clp-gravar': () => this.gravarCLP(),
                     'zerar-jogo': () => { this.jogo = Jogo.novoEstado(); Jogo.salvar(this.jogo); this.mostrarJogo(); this.aviso('Progresso do jogo zerado.'); }
                 };
@@ -660,6 +718,17 @@ const App = {
         });
 
         // entradas como botão de pulso: liga ao apertar, desliga ao soltar
+        document.addEventListener('pointerdown', (ev) => {
+            const b = ev.target.closest('[data-plx]');
+            if (!b || !this.sim) return;
+            ev.preventDefault();
+            this._segurando = b.dataset.plx;
+            this.entradaX(b.dataset.plx, true);
+        });
+        document.addEventListener('change', (ev) => {
+            const f = ev.target.closest('[data-falha]');
+            if (f) { this.pl.e.falhas[f.dataset.falha] = f.checked; this.aplicarSensores(); this.desenharPlanta(); }
+        });
         const pressionar = (ev, v) => {
             const x = ev.target.closest('[data-x]');
             if (!x || !$('#sim-pulso').checked || !this.sim) return;
