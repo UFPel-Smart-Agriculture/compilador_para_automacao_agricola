@@ -7,15 +7,16 @@
 
 'use strict';
 
-let L, S, EX, J, CF;
+let L, S, EX, J, CF, GR;
 if (typeof module !== 'undefined' && typeof window === 'undefined') {
     global.Ladder = L = require('../js/ladder.js');
     S = require('../js/simulador.js');
     EX = require('../js/exemplos.js');
     J = require('../js/jogo.js');
     CF = require('../js/codigo_fx.js');
+    GR = require('../js/gravador.js');
 } else {
-    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; CF = CodigoFX; // eslint-disable-line no-undef
+    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; CF = CodigoFX; GR = Gravador; // eslint-disable-line no-undef
 }
 
 const TESTES = [];
@@ -285,18 +286,66 @@ teste('Código FX: o que ainda não foi capturado volta com erro, sem adivinhar'
     igual(ex.filter(([, c]) => !c).map(([id]) => id), ['contador'], 'só o contador usa RST C0');
 });
 
+// ---------------------------------------------------------------- gravação no CLP (fase 3)
+const txt = (b) => String.fromCharCode(...b);
+teste('Gravador: quadros idênticos aos das capturas 05 (E7, F7, E1, E8, B)', () => {
+    const seq = GR.sequencia([0x2400, 0xC500, 0x000F]).map((p) => txt(p.q));
+    igual(seq[0], '\x02E77660\x0352');
+    igual(seq[1], '\x02F71805C1FD5C0FF\x0380');
+    ok(seq[2].startsWith('\x02E11805CFE002400C50F00FFFF') && seq[2].endsWith('\x0329') && seq[2].length === 521, 'quadro do programa');
+    igual(seq[3], '\x02E87660\x0353');
+    igual(seq[4], '\x02B\x0345');
+    igual(txt(GR.quadro('00E0202')), '\x0200E0202\x036C');
+    let erro = ''; try { GR.sequencia(new Array(128).fill(0xFFFF)); } catch (e) { erro = e.message; }
+    ok(/127/.test(erro), 'limite de 127 passos');
+});
+
+/** CLP simulado: responde como o FX3U das capturas. */
+function clpFalso(opcoes = {}) {
+    const fila = [], mem = {}, enviados = [];
+    const responde = (corpo) => { const c = Array.from(corpo, (x) => x.charCodeAt(0)).concat(3); const sm = c.reduce((a, b) => a + b, 0) & 0xFF; fila.push(2, ...c, ...Array.from(sm.toString(16).toUpperCase().padStart(2, '0'), (x) => x.charCodeAt(0))); };
+    return {
+        enviados, mem,
+        async escrever(b) {
+            if (b.length === 1 && b[0] === 5) { fila.push(6); enviados.push('ENQ'); return; }
+            const corpo = txt(b.slice(1, b.indexOf(3)));
+            enviados.push(corpo.slice(0, 9));
+            if (corpo === '00E0202') responde(opcoes.d8001 || 'B15E');
+            else if (corpo === 'E01800002') responde(opcoes.cap || '1000');
+            else if (corpo === 'F50100060') responde(opcoes.run || '0');
+            else if (corpo.startsWith('E11805CFE')) { mem.prog = corpo.slice(9); fila.push(6); }
+            else if (corpo.startsWith('E01805C')) { const n = parseInt(corpo.slice(7, 9), 16); responde(opcoes.estraga ? '0000' : mem.prog.slice(0, 2 * n)); }
+            else fila.push(6);
+        },
+        async lerByte() { return fila.length ? fila.shift() : null; }
+    };
+}
+
+teste('Gravador: grava e confere com um CLP simulado; recusa RUN, outro CLP e leitura diferente', async () => {
+    const clp = clpFalso();
+    const ok1 = await GR.sessao(clp).gravar([0x2F0D, 0xC500, 0x000F]);
+    ok(ok1 === true);
+    igual(clp.enviados, ['ENQ', '00E0202', 'E01800002', 'F50100060', 'E77660', 'F71805C1F', 'E11805CFE', 'E87660', 'B', 'E01805C06']);
+    ok(clp.mem.prog.startsWith('0D2F00C50F00FFFF'));
+    const falha = async (o, re) => { let m = ''; try { await GR.sessao(clpFalso(o)).gravar([0x000F]); } catch (e) { m = e.message; } ok(re.test(m), m || 'devia falhar'); };
+    await falha({ run: '1' }, /RUN/);
+    await falha({ d8001: '0A00' }, /FX3U/);
+    await falha({ cap: '0200' }, /capacidade/);
+    await falha({ estraga: true }, /não confere/);
+});
+
 // ---------------------------------------------------------------- execução
-function executar(saida) {
+async function executar(saida) {
     let falhas = 0;
-    TESTES.forEach((t) => {
-        try { t.f(); saida(`✔ ${t.nome}`, true); } catch (e) { falhas++; saida(`✘ ${t.nome}\n    ${e.message}`, false); }
-    });
+    for (const t of TESTES) {
+        try { await t.f(); saida(`✔ ${t.nome}`, true); } catch (e) { falhas++; saida(`✘ ${t.nome}\n    ${e.message}`, false); }
+    }
     saida(`\n${TESTES.length - falhas} de ${TESTES.length} testes passaram.`, !falhas);
     return falhas;
 }
 
 if (typeof module !== 'undefined' && typeof window === 'undefined') {
-    process.exit(executar((t) => console.log(t)) ? 1 : 0);
+    executar((t) => console.log(t)).then((f) => process.exit(f ? 1 : 0));
 } else {
     window.addEventListener('DOMContentLoaded', () => {
         const el = document.getElementById('resultado');

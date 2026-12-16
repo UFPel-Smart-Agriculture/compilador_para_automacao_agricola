@@ -110,6 +110,7 @@ const App = {
         this.mostrarMensagens();
         this.mostrarIL();
         this.mostrarRotulos();
+        this.estadoCLP();
         this.conferirMissoesDoPrograma();
     },
 
@@ -446,6 +447,80 @@ const App = {
         }
     },
 
+    // ------------------------------------------------------------ gravar no CLP (js/gravador.js)
+    clp: { porta: null, info: null, ocupado: false },
+    /** O que impede a gravação agora (lista de textos) e o código pronto. */
+    estadoCLP() {
+        const problemas = [];
+        const fx = CodigoFX.gerar(this.comp);
+        if (!Gravador.disponivel()) problemas.push('Este navegador não acessa a porta serial: use o Chrome ou o Edge no computador.');
+        if (this.comp.erros.length) problemas.push('O programa tem erros (etapa 2). Corrija antes de gravar.');
+        else if (!fx.completo) problemas.push(`Há ${fx.erros.length} instrução(ões) ainda sem código para o CLP (veja a coluna "Código FX" na etapa 3).`);
+        if (fx.palavras.length > Gravador.MAX_PASSOS) problemas.push(`O programa tem ${fx.palavras.length} passos; esta versão grava até ${Gravador.MAX_PASSOS}.`);
+        if (!this.clp.info) problemas.push('Verifique o CLP (botão 1) antes de gravar.');
+        else if (!this.clp.info.familiaFX3U) problemas.push('O CLP conectado não se identificou como família FX3U.');
+        else if (this.clp.info.capacidade !== 0x0010) problemas.push('A capacidade gravada no CLP não é 16 mil passos: grave os parâmetros uma vez pelo software do fabricante.');
+        else if (!this.clp.info.emStop) problemas.push('O CLP está em RUN: coloque em STOP e verifique de novo.');
+        if (!$('#clp-ok').checked) problemas.push('Marque a confirmação de que o programa do CLP será apagado.');
+        const li = (m, c) => `<li class="${c}">${esc(m)}</li>`;
+        $('#clp-estado').innerHTML = problemas.length ? problemas.map((m) => li('• ' + m, 'msg-aviso')).join('') : li(`✔ Pronto para gravar: ${fx.palavras.length} passos.`, 'msg-ok');
+        $('#btn-clp-gravar').disabled = !!problemas.length || this.clp.ocupado;
+        $('#btn-clp-conectar').disabled = !Gravador.disponivel() || this.clp.ocupado;
+        return { problemas, fx };
+    },
+    logCLP(msg, cls) {
+        const li = document.createElement('li');
+        li.textContent = msg;
+        if (cls) li.className = cls;
+        $('#clp-log').appendChild(li);
+    },
+    async comPortaCLP(fn) {
+        const baud = Number($('#clp-baud').value) || 38400;
+        const t = Gravador.webSerial(this.clp.porta);
+        this.clp.ocupado = true; this.estadoCLP();
+        try {
+            await t.abrir(baud);
+            return await fn(Gravador.sessao(t, (m) => this.logCLP(m)));
+        } finally {
+            await t.fechar();
+            this.clp.ocupado = false; this.estadoCLP();
+        }
+    },
+    async conectarCLP() {
+        if (!Gravador.disponivel()) return;
+        $('#clp-log').innerHTML = '';
+        try {
+            this.clp.porta = await navigator.serial.requestPort();
+        } catch (_) { this.logCLP('Nenhuma porta escolhida.'); return; }
+        try {
+            this.clp.info = await this.comPortaCLP((s) => s.conferir());
+            const i = this.clp.info;
+            $('#clp-info').innerHTML = [`D8001 = ${i.d8001}`, i.familiaFX3U ? `FX3U, versão ${i.versao.toFixed(2)}` : 'não é FX3U', `capacidade ${i.capacidade === 16 ? '16 mil passos' : i.capacidade.toString(16) + 'h'}`, i.emStop ? 'STOP' : 'RUN']
+                .map((x) => `<span>${esc(x)}</span>`).join('');
+        } catch (e) {
+            this.clp.info = null;
+            $('#clp-info').innerHTML = '';
+            this.logCLP('⛔ ' + e.message, 'erro');
+        }
+        this.estadoCLP();
+    },
+    async gravarCLP() {
+        const { problemas, fx } = this.estadoCLP();
+        if (problemas.length || !this.clp.porta) return;
+        $('#clp-log').innerHTML = '';
+        try {
+            await this.comPortaCLP((s) => s.gravar(fx.palavras));
+            this.logCLP('Pronto! Coloque o CLP em RUN para o programa funcionar.', 'ok');
+            this.aviso('✔ Programa gravado no CLP.');
+        } catch (e) {
+            this.logCLP('⛔ ' + e.message, 'erro');
+        }
+        this.clp.info = null; // pede nova verificação antes de outra gravação
+        $('#clp-info').innerHTML = '';
+        $('#clp-ok').checked = false;
+        this.estadoCLP();
+    },
+
     // ------------------------------------------------------------ jogo
     marcar(marca, valor) {
         if (marca !== 'exemplo' && this.jogo.marcas[marca]) return;
@@ -538,6 +613,7 @@ const App = {
     ligar() {
         window.addEventListener('hashchange', () => this.rota());
         $('.sidebar-toggle').addEventListener('click', () => this.menu(!document.body.classList.contains('sidebar-aberta')));
+        $('#clp-ok').addEventListener('change', () => this.estadoCLP());
         $('#arquivo-abrir').addEventListener('change', (ev) => { this.abrirArquivo(ev.target.files[0]); ev.target.value = ''; });
 
         document.addEventListener('click', (ev) => {
@@ -551,6 +627,7 @@ const App = {
                     'add-degrau': () => this.mudar(() => { this.p.degraus.push(Ladder.degrauVazio()); this.cursor = { d: this.p.degraus.length - 1, r: 0, c: 0 }; }, 'Degrau novo no fim.'),
                     novo: () => { this.parar(); this.mudar(() => { this.p = Ladder.novoProjeto(); this.cursor = { d: 0, r: 0, c: 0 }; }, 'Programa em branco (↶ volta ao anterior).'); },
                     'exportar-il': () => this.exportarIL(), 'copiar-il': () => this.copiarIL(), imprimir: () => window.print(),
+                    'clp-conectar': () => this.conectarCLP(), 'clp-gravar': () => this.gravarCLP(),
                     'zerar-jogo': () => { this.jogo = Jogo.novoEstado(); Jogo.salvar(this.jogo); this.mostrarJogo(); this.aviso('Progresso do jogo zerado.'); }
                 };
                 if (acoes[acao]) acoes[acao]();

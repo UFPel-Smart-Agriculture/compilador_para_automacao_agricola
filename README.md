@@ -49,6 +49,7 @@ css/style.css       identidade visual da Central de Aplicativos + partes do edit
 js/ladder.js        modelo, validação e tradução ladder → lista de instruções (puro, testável no Node)
 js/simulador.js     interpretador da lista de instruções (puro)
 js/codigo_fx.js     lista de instruções → código de máquina da família FX3U (fase 2; só o que foi confirmado em captura)
+js/gravador.js      gravação do programa no CLP pela porta de programação (fase 3; Web Serial, Chrome/Edge)
 js/exemplos.js      exemplos prontos
 js/jogo.js          missões, medalhas e níveis
 js/editor.js        desenho dos degraus em SVG
@@ -57,6 +58,7 @@ tests/              node tests/testes.js  ou  tests/testes.html
 tools/verificar_interface.py   Playwright: etapas, edição, simulação, arquivos, 360/768/1024/1920 px
 tools/espiao_serial.py         captura da porta serial entre o software de programação e o CLP
 tools/gravador_fx.py           gravador experimental do programa no CLP (fase 3; usar só no CLP reserva)
+tools/verificar_gravador.py    Playwright: tela "Gravar no CLP" com uma porta serial falsa
 ```
 
 ## Testes
