@@ -85,6 +85,12 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    agora gera código. passos() corrigido (contato de relé especial = 1 passo).
    09/12/2026: cap. 12 — ANB=FFF8h, MPS/MRD/MPP=FFFA/B/Ch, LDP=01CA, LDF=01CB, PLS=0008, PLF=0009 (+ palavra 8·tipo·nº).
 
+22 [resolvido 16/12/2026] Aba "Plantas virtuais" (Praticar): o programa comanda uma máquina animada e a cena aciona os
+   sensores X sozinha. Primeira planta: portão elétrico deslizante (X000 abrir, X001 fechar, X002/X003 fins de curso,
+   X004 fotocélula; Y000/Y001 motor, Y002 sinaleiro), com carro, alarmes (motor nos dois sentidos, batida no carro,
+   motor forçando o batente), falhas simuladas de fim de curso, desafios, exemplo pronto e missão "Portão sem acidente".
+23 [futuro] Outras plantas: caixa d'água (bomba, sensores de mínimo e máximo), esteira com contagem, misturador.
+
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
 - tools/verificar_interface.py: 0 falhas — exemplo pré-carregado; selo desenhado à mão gera LD/OR/ANI/OUT;
@@ -120,3 +126,11 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
   grava e confere, pede nova verificação depois; sem estouro em 360/768/1024/1920 px; console sem erros.
 - tools/verificar_interface.py: 0 falhas.
 - Com CLP de verdade: ainda não testado.
+
+=== QA — RODADA 5 (16/12/2026, branch plantas-virtuais)
+- node tests/testes.js: 35 de 35 (3 novos: exemplo do portão abre, para no fim de curso, fecha e fecha o ciclo sem
+  alarme; fotocélula para o fechamento; programa sem proteção dá colisão, batente e motor nos dois sentidos; falha do
+  fim de curso aberto; o exemplo gera código completo para o CLP).
+- tools/verificar_plantas.py: 0 falhas (exemplo carregado na própria aba, portão abre até 100 %, fotocélula para o
+  fechamento, sem alarme; sem estouro em 360/768/1024/1920 px; console sem erros).
+- tools/verificar_interface.py e tools/verificar_gravador.py: 0 falhas.

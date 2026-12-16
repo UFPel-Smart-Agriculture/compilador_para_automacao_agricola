@@ -96,6 +96,17 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'portao', icone: '🚪', nome: 'Portão elétrico (planta virtual)', planta: 'portao',
+            descricao: 'Abre com X000 e fecha com X001, parando nos fins de curso X002 e X003. Não fecha com carro na fotocélula (X004) e não liga os dois sentidos juntos. O sinaleiro Y002 pisca enquanto o portão anda. Teste na aba "Plantas virtuais".',
+            pulso: true,
+            rotulos: { X000: 'Botão abrir', X001: 'Botão fechar', X002: 'Fim de curso aberto', X003: 'Fim de curso fechado', X004: 'Fotocélula', Y000: 'Motor abrir', Y001: 'Motor fechar', Y002: 'Sinaleiro' },
+            degraus: [
+                { com: 'Abrir: selo, para no fim de curso aberto; intertravado com o fechar', l: [{ c: ['NA X0', 'NF X2', 'NF Y1'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] },
+                { com: 'Fechar: selo, para no fim de curso fechado ou se houver carro; intertravado com o abrir', l: [{ c: ['NA X1', 'NF X3', 'NF Y0', 'NF X4'], s: 'OUT Y1' }, { c: ['NA Y1'] }], v: [[0, 0]] },
+                { com: 'Sinaleiro pisca (M8013 = 1 s) enquanto o portão anda', l: [{ c: ['NA Y0', 'NA M8013'], s: 'OUT Y2' }, { c: ['NA Y1'] }], v: [[0, 0]] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

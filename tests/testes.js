@@ -7,7 +7,7 @@
 
 'use strict';
 
-let L, S, EX, J, CF, GR;
+let L, S, EX, J, CF, GR, PL;
 if (typeof module !== 'undefined' && typeof window === 'undefined') {
     global.Ladder = L = require('../js/ladder.js');
     S = require('../js/simulador.js');
@@ -15,8 +15,9 @@ if (typeof module !== 'undefined' && typeof window === 'undefined') {
     J = require('../js/jogo.js');
     CF = require('../js/codigo_fx.js');
     GR = require('../js/gravador.js');
+    PL = require('../js/plantas.js');
 } else {
-    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; CF = CodigoFX; GR = Gravador; // eslint-disable-line no-undef
+    L = Ladder; S = Simulador; EX = Exemplos; J = Jogo; CF = CodigoFX; GR = Gravador; PL = Plantas; // eslint-disable-line no-undef
 }
 
 const TESTES = [];
@@ -332,6 +333,62 @@ teste('Gravador: grava e confere com um CLP simulado; recusa RUN, outro CLP e le
     await falha({ d8001: '0A00' }, /FX3U/);
     await falha({ cap: '0200' }, /capacidade/);
     await falha({ estraga: true }, /não confere/);
+});
+
+// ---------------------------------------------------------------- plantas virtuais
+/** Roda um programa ligado à planta por 'ms' milissegundos, em varreduras de 'dt'. acoes(t) liga/desliga botões. */
+function rodarPlanta(projeto, plantaId, ms, acoes, dt = 20) {
+    const def = PL.porId(plantaId), e = def.novo();
+    const c = L.compilar(projeto);
+    ok(!c.erros.length, JSON.stringify(c.erros));
+    const s = S.novo(c.lista);
+    const eventos = [];
+    for (let t = 0; t < ms; t += dt) {
+        if (acoes) acoes(t, s, e);
+        const sen = def.sensores(e); Object.keys(sen).forEach((op) => S.entrada(s, op, sen[op]));
+        S.varrer(s, dt);
+        const ev = def.passo(e, (op) => S.ler(s, op), dt);
+        if (ev.cicloCompleto !== undefined) eventos.push(ev.cicloCompleto);
+    }
+    return { e, s, eventos };
+}
+
+teste('Planta portão: o exemplo abre, para no fim de curso, fecha e completa o ciclo sem alarme', () => {
+    const r = rodarPlanta(EX.projeto('portao'), 'portao', 14000, (t, s) => {
+        S.entrada(s, 'X000', t >= 100 && t < 300);     // aperta abrir
+        S.entrada(s, 'X001', t >= 6500 && t < 6700);   // aperta fechar
+    });
+    igual(r.e.alarmes, []);
+    ok(r.e.pos <= 0.02, 'fechado no fim: ' + r.e.pos);
+    igual(r.eventos, [true], 'um ciclo completo sem alarme');
+    ok(!S.ler(r.s, 'Y000') && !S.ler(r.s, 'Y001'), 'motor desligado no fim');
+});
+
+teste('Planta portão: fotocélula para o fechamento; programa sem proteção bate no carro e força o batente', () => {
+    // exemplo: carro entra no meio do fechamento → para, sem colisão
+    const r = rodarPlanta(EX.projeto('portao'), 'portao', 9000, (t, s, e) => {
+        S.entrada(s, 'X000', t >= 0 && t < 200);
+        S.entrada(s, 'X001', t >= 5600 && t < 5800);
+        if (t === 6400) e.carro = true;
+    });
+    igual(r.e.alarmes, []);
+    ok(r.e.pos > 0.5 && !S.ler(r.s, 'Y001'), 'parou antes do carro: ' + r.e.pos);
+    // programa ingênuo: fechar sem fim de curso nem fotocélula
+    const ruim = proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] }, { l: [{ c: ['NA X1'], s: 'OUT Y1' }] });
+    const r2 = rodarPlanta(ruim, 'portao', 8000, (t, s, e) => { S.entrada(s, 'X000', t < 6500); if (t === 5200) e.carro = true; });
+    ok(r2.e.alarmes.some((a) => a.id === 'batente'), 'forçando no batente');
+    const r3 = rodarPlanta(ruim, 'portao', 4000, (t, s, e) => { if (t === 0) { e.pos = 1; e.carro = true; } S.entrada(s, 'X001', true); });
+    ok(r3.e.alarmes.some((a) => a.id === 'colisao'), 'colisão com o carro');
+    const r4 = rodarPlanta(proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] }, { l: [{ c: ['NA X0'], s: 'OUT Y1' }] }), 'portao', 200, (t, s) => S.entrada(s, 'X000', true));
+    ok(r4.e.alarmes.some((a) => a.id === 'ambos'), 'abrir e fechar juntos');
+});
+
+teste('Planta portão: falha no fim de curso aberto faz o motor forçar; desenho sai em SVG', () => {
+    const r = rodarPlanta(EX.projeto('portao'), 'portao', 8000, (t, s, e) => { e.falhas.fca = true; S.entrada(s, 'X000', t < 200); });
+    ok(r.e.alarmes.some((a) => a.id === 'batente'));
+    const svg = PL.porId('portao').desenhar(r.e, () => false);
+    ok(svg.startsWith('<svg') && svg.includes('X002'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('portao'))).completo, true, 'o exemplo do portão pode ser gravado no CLP');
 });
 
 // ---------------------------------------------------------------- execução

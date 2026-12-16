@@ -265,6 +265,24 @@ td input[type=text] { width: 100%; }
 .clp-log li.erro { color: var(--perigo); font-weight: 700; }
 .clp-log li.ok { color: #1f7a44; font-weight: 700; }
 
+/* plantas virtuais */
+.planta-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: .8rem; margin: .6rem 0; }
+.planta-cena { border: 1px solid var(--borda); border-radius: 8px; background: #fbfdfc; min-width: 0; }
+.planta-svg { display: block; width: 100%; height: auto; }
+.planta-svg .pl-rot { font: 11px 'Segoe UI', Roboto, Arial, sans-serif; fill: var(--suave); }
+.planta-svg .pl-tit { font: 700 12px 'Segoe UI', Roboto, Arial, sans-serif; fill: var(--teal); }
+.planta-svg .pl-seta { font: 700 20px Consolas, monospace; fill: #1f9d55; }
+.planta-svg .pl-pisca { filter: drop-shadow(0 0 6px #ffb300); }
+.planta-lado h3 { font-size: .9rem; margin: .2rem 0 .4rem; }
+.planta-lado .sim-itens { margin-bottom: .6rem; }
+.pl-io td { font-size: .82rem; padding: .2rem .4rem; }
+.pl-io td:first-child { font-family: Consolas, monospace; font-weight: 700; color: var(--teal); }
+.pl-io .on td:first-child::before { content: '●'; color: #1f9d55; margin-right: .25rem; }
+.pl-io .off td:first-child::before { content: '○'; color: #b6c2bf; margin-right: .25rem; }
+.exemplo.ativa { border-left-color: var(--limao); background: var(--verde-claro); }
+#pl-falhas label { display: flex; gap: .4rem; align-items: flex-start; font-size: .88rem; margin: .3rem 0; }
+@media (max-width: 760px) { .planta-grade { grid-template-columns: 1fr; } }
+
 /* passos/contagem */
 .resumo { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
 .resumo span { font-size: .82rem; background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; padding: .1rem .6rem; }
