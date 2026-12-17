@@ -144,3 +144,5 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 5c (16/12/2026): caixa d'água — node 37 de 37 (2 novos: ciclos completos sem alarme, para no alto com
   torneira fechada, chave desligada; sem selo dá liga-desliga, boia alta travada transborda, sem bomba seca; exemplo
   gera código completo). verificar_plantas (portão + caixa), verificar_interface e verificar_gravador: 0 falhas.
+- Teste real (16/12/2026, Ádamo de Sousa Araújo): gravação pelo navegador (⬇ Gravar no CLP, Web Serial) num FX3U-24MR
+  clone funcionou — programa gravado corretamente no CLP. Primeira confirmação em hardware do gravador (fase 3).
