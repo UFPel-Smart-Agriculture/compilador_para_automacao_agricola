@@ -350,9 +350,9 @@ const App = {
         : `<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-usar" data-planta="${escAttr(p.id)}">Usar esta planta</button>`}</div>`).join('');
         $('#pl-titulo').textContent = `${def.icone} ${def.nome}${ligada ? '' : ' (desligada)'}`;
         // Programa feito para outra coisa (ex.: o selo do início) não lê os sensores da planta: avisa em vez de deixar o aluno perdido.
-        const sensoresPl = def.io.filter((i) => i.tipo === 'sensor').map((i) => i.op);
+        const sensoresPl = def.io.filter((i) => i.tipo === 'sensor' || i.tipo === 'chave').map((i) => i.op);
         const lidos = ((this.comp && this.comp.lista) || []).map((l) => l.a);
-        const usa = sensoresPl.some((op) => lidos.includes(op));
+        const usa = !sensoresPl.length || sensoresPl.some((op) => lidos.includes(op));
         const desc = $('#pl-descricao');
         desc.classList.toggle('msg-aviso', ligada && !usa);
         desc.textContent = !ligada ? 'Clique em "Usar esta planta" para ligar a cena ao simulador.'

@@ -499,7 +499,226 @@ const Plantas = (() => {
         }
     };
 
-    const LISTA = [portao, caixa, esteira, misturador];
+    // ------------------------------------------------------------ semáforo de cruzamento (vista de cima)
+    // Rua A (horizontal, carros da esquerda para a direita) e rua B (vertical, de cima para baixo).
+    const cruzamento = {
+        id: 'cruzamento',
+        icone: '🚦',
+        nome: 'Semáforo de cruzamento',
+        descricao: 'Cruzamento de duas ruas com um semáforo para cada uma. Os carros chegam sozinhos, param no vermelho e passam no verde. Chave X000 liga; chave X001 põe no modo noturno (amarelo piscando).',
+        exemplo: 'cruzamento',
+        dicaSim: 'Simulando: veja os carros obedecendo às luzes. Use as chaves X000 (liga) e X001 (noturno) em Comandos.',
+        io: [
+            { op: 'X000', nome: 'Chave liga o semáforo', tipo: 'chave' },
+            { op: 'X001', nome: 'Chave modo noturno (amarelo piscando)', tipo: 'chave' },
+            { op: 'Y000', nome: 'Rua A: verde', tipo: 'saida' },
+            { op: 'Y001', nome: 'Rua A: amarelo', tipo: 'saida' },
+            { op: 'Y002', nome: 'Rua A: vermelho', tipo: 'saida' },
+            { op: 'Y003', nome: 'Rua B: verde', tipo: 'saida' },
+            { op: 'Y004', nome: 'Rua B: amarelo', tipo: 'saida' },
+            { op: 'Y005', nome: 'Rua B: vermelho', tipo: 'saida' }
+        ],
+        falhas: [],
+        desafios: [
+            'Com o exemplo: deixe rodar um ciclo inteiro (A e B) sem alarme (missão).',
+            'Mude o programa para a rua B ficar verde junto com a rua A. O que acontece?',
+            'A rua A tem mais carros: dê 8 s de verde para ela e 4 s para a rua B.'
+        ],
+        VA: 110, VB: 80,                          // px/s
+        PARA_A: 284, PARA_B: 114,                 // linhas de parada (frente do carro)
+        BOX: { x0: 290, x1: 350, y0: 120, y1: 180 },
+        CA: 38,                                   // comprimento do carro
+
+        novo() { return { chave: true, noturno: false, a: [], b: [], tA: 0, tB: 1.2, passouA: 0, passouB: 0, alarmes: [], falhas: {},
+            luzA: 'off', luzB: 'off', fases: { A: [], B: [] }, feito: false }; },
+
+        sensores(e) { return { X000: !!e.chave, X001: !!e.noturno }; },
+
+        extras(e) {
+            return [
+                { id: 'chave', icone: e.chave ? '🟢' : '⚪', rotulo: e.chave ? 'X000 liga: ligada' : 'X000 liga: desligada', on: !!e.chave, titulo: 'Chave que liga o semáforo (X000)' },
+                { id: 'noturno', icone: '🌙', rotulo: e.noturno ? 'X001 noturno: ligado' : 'X001 noturno: desligado', on: !!e.noturno, titulo: 'Chave do modo noturno (X001)' }
+            ];
+        },
+        alternar(e, id) { if (id === 'chave') e.chave = !e.chave; if (id === 'noturno') e.noturno = !e.noturno; return null; },
+
+        _luz(g, a, r) { const n = g + a + r; return n > 1 ? 'multi' : g ? 'G' : a ? 'Y' : r ? 'R' : 'off'; },
+        _naCaixaA(c) { return c > this.BOX.x0 && c - this.CA < this.BOX.x1; },
+        _naCaixaB(c) { return c > this.BOX.y0 && c - this.CA < this.BOX.y1; },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, ev = {};
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const LA = this._luz(y('Y000'), y('Y001'), y('Y002')), LB = this._luz(y('Y003'), y('Y004'), y('Y005'));
+            const trocou = (via, antes, agora) => {
+                if (agora === antes) return;
+                if (agora === 'multi') alarme('duas' + via, `🚥 Rua ${via} com duas cores acesas ao mesmo tempo.`);
+                if (antes === 'G' && agora === 'R') alarme('amarelo' + via, `⚠ Rua ${via} passou do verde direto para o vermelho, sem amarelo.`);
+                const f = e.fases[via];
+                if (agora !== 'off' && f[f.length - 1] !== agora) f.push(agora);
+                if (f.length > 6) f.shift();
+            };
+            trocou('A', e.luzA, LA); trocou('B', e.luzB, LB);
+            e.luzA = LA; e.luzB = LB;
+            const libera = (L) => L === 'G' || L === 'Y';
+            if (libera(LA) && libera(LB) && (LA === 'G' || LB === 'G')) alarme('conflito', '🚨 Verde numa rua com a outra também liberada: risco de batida no cruzamento!');
+            // chegada de carros
+            e.tA -= s; e.tB -= s;
+            if (e.tA <= 0) { e.tA = 2.4; if (!e.a.length || e.a[e.a.length - 1] > this.CA + 8) e.a.push(0); }
+            if (e.tB <= 0) { e.tB = 3.3; if (!e.b.length || e.b[e.b.length - 1] > this.CA + 8) e.b.push(0); }
+            const livreB = !e.b.some((c) => this._naCaixaB(c)), livreA = !e.a.some((c) => this._naCaixaA(c));
+            const anda = (fila, v, linha, L, livre, fim) => {
+                let passou = 0;
+                for (let i = 0; i < fila.length; i++) {
+                    let nx = fila[i] + v * s;
+                    if (i > 0) nx = Math.min(nx, fila[i - 1] - this.CA - 8);                // não encosta no da frente
+                    const podeCruzar = L === 'G' || (L === 'Y' && livre);
+                    if (fila[i] <= linha && !podeCruzar) nx = Math.min(nx, linha);           // para na linha
+                    fila[i] = Math.max(fila[i], nx);
+                }
+                while (fila.length && fila[0] - this.CA > fim) { fila.shift(); passou++; }
+                return passou;
+            };
+            e.passouA += anda(e.a, this.VA, this.PARA_A, LA, livreB, 640);
+            e.passouB += anda(e.b, this.VB, this.PARA_B, LB, livreA, 300);
+            if (e.a.some((c) => this._naCaixaA(c)) && e.b.some((c) => this._naCaixaB(c))) alarme('batida', '💥 Batida no cruzamento: carros das duas ruas dentro do cruzamento!');
+            const ciclo = (f) => f.join('').includes('GYR');
+            if (!e.feito && ciclo(e.fases.A) && ciclo(e.fases.B) && e.passouA && e.passouB) { e.feito = true; ev.cicloCompleto = !e.alarmes.length; }
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300, B = this.BOX;
+            const carroA = (x) => `<g><rect x="${x - this.CA}" y="${B.y0 + 34}" width="${this.CA}" height="20" rx="5" fill="#2f6fd6"/><rect x="${x - 14}" y="${B.y0 + 37}" width="9" height="14" rx="2" fill="#d6e6ff"/></g>`;
+            const carroB = (yy) => `<g><rect x="${B.x0 + 6}" y="${yy - this.CA}" width="20" height="${this.CA}" rx="5" fill="#f08a3c"/><rect x="${B.x0 + 9}" y="${yy - 14}" width="14" height="9" rx="2" fill="#ffe7d4"/></g>`;
+            const poste = (x, yy, g, a, r, rot, lx) => `<g><rect x="${x}" y="${yy}" width="30" height="78" rx="6" fill="#2c3a3a"/>
+                <circle cx="${x + 15}" cy="${yy + 14}" r="9" fill="${r ? '#e5484d' : '#4b5655'}"/>
+                <circle cx="${x + 15}" cy="${yy + 39}" r="9" fill="${a ? '#ffb300' : '#4b5655'}"/>
+                <circle cx="${x + 15}" cy="${yy + 64}" r="9" fill="${g ? '#30c46a' : '#4b5655'}"/>
+                <text x="${x + lx}" y="${yy + 44}" text-anchor="${lx < 0 ? 'end' : 'start'}" class="pl-rot">${rot}</text></g>`;
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cruzamento: ${e.passouA} carros passaram na rua A e ${e.passouB} na rua B">
+              <rect x="0" y="0" width="${W}" height="${H}" fill="#dfe9e2"/>
+              <rect x="0" y="${B.y0}" width="${W}" height="${B.y1 - B.y0}" fill="#5b6664"/>
+              <rect x="${B.x0}" y="0" width="${B.x1 - B.x0}" height="${H}" fill="#5b6664"/>
+              <line x1="0" y1="${(B.y0 + B.y1) / 2}" x2="${B.x0}" y2="${(B.y0 + B.y1) / 2}" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>
+              <line x1="${B.x1}" y1="${(B.y0 + B.y1) / 2}" x2="${W}" y2="${(B.y0 + B.y1) / 2}" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>
+              <line x1="${(B.x0 + B.x1) / 2}" y1="0" x2="${(B.x0 + B.x1) / 2}" y2="${B.y0}" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>
+              <line x1="${(B.x0 + B.x1) / 2}" y1="${B.y1}" x2="${(B.x0 + B.x1) / 2}" y2="${H}" stroke="#f4f4f4" stroke-width="2" stroke-dasharray="14 10"/>
+              <line x1="${this.PARA_A + 2}" y1="${B.y0 + 30}" x2="${this.PARA_A + 2}" y2="${B.y1}" stroke="#fff" stroke-width="4"/>
+              <line x1="${B.x0}" y1="${this.PARA_B + 2}" x2="${B.x0 + 30}" y2="${this.PARA_B + 2}" stroke="#fff" stroke-width="4"/>
+              ${e.a.map(carroA).join('')}
+              ${e.b.map(carroB).join('')}
+              ${poste(232, 20, on('Y000'), on('Y001'), on('Y002'), 'Rua A: Y000–Y002', -8)}
+              ${poste(372, 190, on('Y003'), on('Y004'), on('Y005'), 'Rua B: Y003–Y005', 38)}
+              <text x="16" y="${B.y0 - 10}" class="pl-rot">Rua A → (${e.passouA} passaram)</text>
+              <text x="${B.x1 + 10}" y="20" class="pl-rot">Rua B ↓ (${e.passouB} passaram)</text>
+              <text x="16" y="${H - 14}" class="pl-rot">X000 ${on('X000') ? 'ligado' : 'desligado'} · X001 noturno ${on('X001') ? 'ligado' : 'desligado'}</text>
+            </svg>`;
+        }
+    };
+
+    // ------------------------------------------------------------ elevador de carga (monta-carga de 3 andares)
+    const elevador = {
+        id: 'elevador',
+        icone: '🛗',
+        nome: 'Elevador de carga',
+        descricao: 'Monta-carga de 3 andares (térreo, 1º e 2º) com motor de dois sentidos, sensor em cada andar, porta com sensor de fechada e sinaleiro. Leva 2,5 s de um andar ao outro.',
+        exemplo: 'elevador',
+        dicaSim: 'Simulando: chame o elevador com X000 (térreo), X001 (1º) ou X002 (2º). A porta só abre com ele parado num andar.',
+        io: [
+            { op: 'X000', nome: 'Botão chama térreo', tipo: 'botao' },
+            { op: 'X001', nome: 'Botão chama 1º andar', tipo: 'botao' },
+            { op: 'X002', nome: 'Botão chama 2º andar', tipo: 'botao' },
+            { op: 'X003', nome: 'Sensor no térreo', tipo: 'sensor' },
+            { op: 'X004', nome: 'Sensor no 1º andar', tipo: 'sensor' },
+            { op: 'X005', nome: 'Sensor no 2º andar', tipo: 'sensor' },
+            { op: 'X006', nome: 'Porta fechada', tipo: 'sensor' },
+            { op: 'Y000', nome: 'Motor sobe', tipo: 'saida' },
+            { op: 'Y001', nome: 'Motor desce', tipo: 'saida' },
+            { op: 'Y002', nome: 'Sinaleiro (em movimento)', tipo: 'saida' }
+        ],
+        falhas: [
+            { id: 's2', nome: 'Sensor do 2º andar (X005) quebrado: nunca liga' },
+            { id: 'porta', nome: 'Sensor da porta (X006) travado: diz fechada sempre' }
+        ],
+        desafios: [
+            'Com o exemplo: leve o elevador ao 2º, ao 1º e ao térreo sem alarme (missão).',
+            'Abra a porta e chame outro andar. O elevador sai? Por quê?',
+            'Ligue a falha do sensor do 2º andar e chame o 2º. Como evitar que bata no topo? (dica: um temporizador de segurança)'
+        ],
+        VEL: 0.4,                 // andares por segundo
+        TOL: 0.03,
+
+        novo() { return { pos: 0, porta: false, alarmes: [], falhas: {}, visitou: {}, moveu: false, feito: false }; },
+
+        _em(e, n) { return Math.abs(e.pos - n) <= this.TOL; },
+        sensores(e) {
+            return {
+                X003: this._em(e, 0), X004: this._em(e, 1), X005: this._em(e, 2) && !e.falhas.s2,
+                X006: !e.porta || !!e.falhas.porta
+            };
+        },
+
+        extras(e) { return [{ id: 'porta', icone: '🚪', rotulo: e.porta ? 'Fechar a porta' : 'Abrir a porta', on: !!e.porta, titulo: 'Porta de grade do elevador (sensor X006 = porta fechada)' }]; },
+        alternar(e, id) {
+            if (id !== 'porta') return null;
+            if (!e.porta && ![0, 1, 2].some((n) => this._em(e, n))) return 'A porta só abre com o elevador parado num andar.';
+            e.porta = !e.porta; return null;
+        },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, ev = {};
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const sobe = y('Y000'), desce = y('Y001');
+            if (sobe && desce) { alarme('ambos', '⚡ Motor com SOBE e DESCE ligados juntos. Falta intertravamento.'); return ev; }
+            if ((sobe || desce) && e.porta) alarme('porta', '🚪 O elevador andou com a porta aberta! Use o sensor X006 (porta fechada) no programa.');
+            if (sobe) { e.pos += this.VEL * s; e.moveu = true; }
+            if (desce) { e.pos -= this.VEL * s; e.moveu = true; }
+            if (e.pos > 2.12) { e.pos = 2.12; alarme('topo', '💥 O elevador passou do 2º andar e bateu no topo do poço.'); }
+            if (e.pos < -0.12) { e.pos = -0.12; alarme('fundo', '💥 O elevador passou do térreo e bateu no fundo do poço.'); }
+            if (!sobe && !desce && e.moveu) {
+                e.moveu = false;
+                [0, 1, 2].forEach((n) => { if (this._em(e, n)) e.visitou[n] = true; });
+                if (!e.feito && e.visitou[0] && e.visitou[1] && e.visitou[2]) { e.feito = true; ev.cicloCompleto = !e.alarmes.length; }
+            }
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300, x0 = 250, w = 120, base = 282;
+            const yA = (n) => base - n * 92;                              // térreo y=282, 1º 190, 2º 98
+            const ycab = yA(e.pos);
+            const mov = on('Y000') ? '▲' : on('Y001') ? '▼' : '';
+            const sens = (n, op) => `<g><circle cx="${x0 + w + 16}" cy="${yA(n) - 8}" r="7" fill="${on(op) ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a"/>
+                <text x="${x0 + w + 28}" y="${yA(n) - 4}" class="pl-rot">${op}</text></g>`;
+            const andar = (n, nome) => `<g><line x1="40" y1="${yA(n)}" x2="${x0}" y2="${yA(n)}" stroke="#2c3a3a" stroke-width="3"/>
+                <line x1="${x0 + w}" y1="${yA(n)}" x2="${W - 40}" y2="${yA(n)}" stroke="#2c3a3a" stroke-width="3"/>
+                <text x="44" y="${yA(n) - 8}" class="pl-rot">${nome}</text></g>`;
+            const grade = [];
+            if (!e.porta) for (let i = 1; i < 6; i++) grade.push(`<line x1="${x0 + 8 + i * 17}" y1="${ycab - 66}" x2="${x0 + 8 + i * 17}" y2="${ycab - 2}" stroke="#085357" stroke-width="2"/>`);
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Elevador de carga na posição ${e.pos.toFixed(1)} andar">
+              <rect x="${x0}" y="14" width="${w}" height="${base - 14 + 6}" fill="#eef2f1" stroke="#2c3a3a" stroke-width="2"/>
+              ${andar(0, 'Térreo')}${andar(1, '1º andar')}${andar(2, '2º andar')}
+              <line x1="${x0 + w / 2}" y1="14" x2="${x0 + w / 2}" y2="${ycab - 70}" stroke="#55615f" stroke-width="2"/>
+              <g transform="translate(${x0 + 8},${ycab - 70})">
+                <rect width="${w - 16}" height="70" rx="3" fill="#fbd38d" stroke="#2c3a3a" stroke-width="3"/>
+                <rect x="30" y="34" width="44" height="30" fill="#b7791f" stroke="#7b4f12"/><text x="52" y="54" text-anchor="middle" class="pl-rot">carga</text>
+              </g>
+              ${grade.join('')}
+              ${sens(0, 'X003')}${sens(1, 'X004')}${sens(2, 'X005')}
+              <g transform="translate(${x0 - 120},6)">
+                <rect width="96" height="44" rx="6" fill="${mov ? '#d9f6c0' : '#fff'}" stroke="${mov ? '#1f9d55' : '#2c3a3a'}" stroke-width="${mov ? 3 : 1.5}"/>
+                <text x="48" y="19" text-anchor="middle" class="pl-tit">MOTOR ${mov}</text>
+                <text x="48" y="36" text-anchor="middle" class="pl-rot">Y000 sobe · Y001 desce</text>
+              </g>
+              <circle cx="${x0 + w + 70}" cy="30" r="12" fill="${on('Y002') ? '#ffb300' : '#d4dbd9'}" stroke="#2c3a3a"${on('Y002') ? ' class="pl-pisca"' : ''}/>
+              <text x="${x0 + w + 88}" y="34" class="pl-rot">Y002</text>
+              <text x="${x0 + w + 150}" y="${H - 24}" class="pl-rot">X006 porta ${on('X006') ? 'fechada' : 'aberta'}</text>
+            </svg>`;
+        }
+    };
+
+    const LISTA = [portao, caixa, esteira, misturador, cruzamento, elevador];
     const porId = (id) => LISTA.find((p) => p.id === id) || null;
 
     return { LISTA, porId, escX };

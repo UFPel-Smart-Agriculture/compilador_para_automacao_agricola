@@ -152,6 +152,45 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'cruzamento', icone: '🚦', nome: 'Semáforo de cruzamento (planta virtual)', planta: 'cruzamento',
+            descricao: 'Com a chave X000: rua A verde 5 s e amarelo 2 s enquanto a rua B fica no vermelho; depois rua B verde 5 s e amarelo 2 s com a rua A no vermelho (temporizadores T0 a T3 em cascata). Chave X001 (noturno): os dois amarelos piscam (M8013). Teste na aba "Plantas virtuais".',
+            pulso: false,
+            rotulos: { X000: 'Chave liga', X001: 'Chave noturno', Y000: 'A verde', Y001: 'A amarelo', Y002: 'A vermelho', Y003: 'B verde', Y004: 'B amarelo', Y005: 'B vermelho',
+                T0: 'A verde 5 s', T1: 'A amarelo 2 s', T2: 'B verde 5 s', T3: 'B amarelo 2 s' },
+            degraus: [
+                { com: 'Ciclo: T0 (5 s) → T1 (2 s) → T2 (5 s) → T3 (2 s); T3 reinicia tudo', l: [{ c: ['NA X0', 'NF X1', 'NF T3'], s: 'TMR T0 50' }] },
+                { l: [{ c: ['NA T0'], s: 'TMR T1 20' }] },
+                { l: [{ c: ['NA T1'], s: 'TMR T2 50' }] },
+                { l: [{ c: ['NA T2'], s: 'TMR T3 20' }] },
+                { com: 'Rua A: verde até T0', l: [{ c: ['NA X0', 'NF X1', 'NF T0'], s: 'OUT Y0' }] },
+                { com: 'Rua A: amarelo de T0 a T1, ou piscando no noturno', l: [{ c: ['NA T0', 'NF T1'], s: 'OUT Y1' }, { c: ['NA X1', 'NA M8013'] }], v: [[0, 1]] },
+                { com: 'Rua A: vermelho depois de T1', l: [{ c: ['NA T1'], s: 'OUT Y2' }] },
+                { com: 'Rua B: verde de T1 a T2', l: [{ c: ['NA T1', 'NF T2'], s: 'OUT Y3' }] },
+                { com: 'Rua B: amarelo de T2 a T3, ou piscando no noturno', l: [{ c: ['NA T2', 'NF T3'], s: 'OUT Y4' }, { c: ['NA X1', 'NA M8013'] }], v: [[0, 1]] },
+                { com: 'Rua B: vermelho enquanto a rua A anda', l: [{ c: ['NA X0', 'NF X1', 'NF T1'], s: 'OUT Y5' }] }
+            ]
+        },
+        {
+            id: 'elevador', icone: '🛗', nome: 'Elevador de carga (planta virtual)', planta: 'elevador',
+            descricao: 'Chamadas guardadas em M0 (térreo), M1 (1º) e M2 (2º), aceitas só com o elevador parado e sem outra chamada. M10 lembra se o elevador está abaixo do 1º andar, para saber se sobe ou desce. Só anda com a porta fechada (X006), com intertravamento entre sobe e desce. Teste na aba "Plantas virtuais".',
+            pulso: true,
+            rotulos: { X000: 'Chama térreo', X001: 'Chama 1º', X002: 'Chama 2º', X003: 'No térreo', X004: 'No 1º', X005: 'No 2º', X006: 'Porta fechada',
+                Y000: 'Motor sobe', Y001: 'Motor desce', Y002: 'Sinaleiro', M0: 'Chamada térreo', M1: 'Chamada 1º', M2: 'Chamada 2º', M10: 'Abaixo do 1º' },
+            degraus: [
+                { com: 'Guarda a chamada do térreo (só com tudo parado)', l: [{ c: ['NA X0', 'NF M1', 'NF M2', 'NF Y0', 'NF Y1'], s: 'SET M0' }] },
+                { com: 'Guarda a chamada do 1º andar', l: [{ c: ['NA X1', 'NF M0', 'NF M2', 'NF Y0', 'NF Y1'], s: 'SET M1' }] },
+                { com: 'Guarda a chamada do 2º andar', l: [{ c: ['NA X2', 'NF M0', 'NF M1', 'NF Y0', 'NF Y1'], s: 'SET M2' }] },
+                { com: 'Chegou no andar chamado: apaga a chamada', l: [{ c: ['NA X3'], s: 'RST M0' }] },
+                { l: [{ c: ['NA X4'], s: 'RST M1' }] },
+                { l: [{ c: ['NA X5'], s: 'RST M2' }] },
+                { com: 'M10: passou pelo térreo = está abaixo do 1º; passou pelo 2º = está acima', l: [{ c: ['NA X3'], s: 'SET M10' }] },
+                { l: [{ c: ['NA X5'], s: 'RST M10' }] },
+                { com: 'Sobe: chamada do 2º, ou do 1º estando abaixo; porta fechada e intertravado', l: [{ c: ['NA M2', 'NF X5', 'NF Y1', 'NA X6'], s: 'OUT Y0' }, { c: ['NA M1', 'NA M10'] }], v: [[0, 1]] },
+                { com: 'Desce: chamada do térreo, ou do 1º estando acima', l: [{ c: ['NA M0', 'NF X3', 'NF Y0', 'NA X6'], s: 'OUT Y1' }, { c: ['NA M1', 'NF M10'] }], v: [[0, 1]] },
+                { com: 'Sinaleiro pisca com o elevador andando', l: [{ c: ['NA Y0', 'NA M8013'], s: 'OUT Y2' }, { c: ['NA Y1'] }], v: [[0, 0]] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

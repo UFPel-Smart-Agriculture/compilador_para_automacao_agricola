@@ -472,6 +472,57 @@ teste('Planta misturador: tempo errado dá receita errada; sem misturar avisa; v
     igual(CF.gerar(L.compilar(EX.projeto('misturador'))).completo, true, 'o exemplo do misturador pode ser gravado no CLP');
 });
 
+teste('Planta cruzamento: o exemplo alterna as ruas sem conflito, os carros passam e não batem', () => {
+    const r = rodarPlanta(EX.projeto('cruzamento'), 'cruzamento', 45000, null, 20);
+    igual(r.e.alarmes, []);
+    ok(r.e.passouA >= 5 && r.e.passouB >= 3, `carros: A ${r.e.passouA}, B ${r.e.passouB}`);
+    igual(r.eventos.filter((x) => x === true).length, 1, 'missão uma vez');
+    // aos 6 s: rua A amarela e rua B vermelha
+    const r2 = rodarPlanta(EX.projeto('cruzamento'), 'cruzamento', 6000, null, 20);
+    ok(S.ler(r2.s, 'Y001') && S.ler(r2.s, 'Y005') && !S.ler(r2.s, 'Y000') && !S.ler(r2.s, 'Y003'), 'fase amarelo A');
+    // noturno: só amarelos, piscando
+    const r3 = rodarPlanta(EX.projeto('cruzamento'), 'cruzamento', 3000, (t, s, e) => { e.noturno = true; }, 20);
+    ok(!S.ler(r3.s, 'Y000') && !S.ler(r3.s, 'Y002') && !S.ler(r3.s, 'Y003') && !S.ler(r3.s, 'Y005'), 'noturno sem verde/vermelho');
+    igual(r3.e.alarmes, []);
+});
+
+teste('Planta cruzamento: verde nas duas ruas dá conflito e batida; verde direto para vermelho avisa', () => {
+    const r = rodarPlanta(proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] }, { l: [{ c: ['NA X0'], s: 'OUT Y3' }] }), 'cruzamento', 15000, null, 20);
+    ok(r.e.alarmes.some((a) => a.id === 'conflito') && r.e.alarmes.some((a) => a.id === 'batida'), 'conflito e batida');
+    const semAm = proj({ l: [{ c: ['NA X0'], s: 'TMR T0 20' }] }, { l: [{ c: ['NA X0', 'NF T0'], s: 'OUT Y0' }] }, { l: [{ c: ['NA T0'], s: 'OUT Y2' }] });
+    const r2 = rodarPlanta(semAm, 'cruzamento', 3000, null, 20);
+    ok(r2.e.alarmes.some((a) => a.id === 'amareloA'), 'sem amarelo');
+    const def = PL.porId('cruzamento');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('cruzamento'))).completo, true, 'o exemplo do cruzamento pode ser gravado no CLP');
+});
+
+teste('Planta elevador: o exemplo atende térreo, 1º e 2º, parando no andar certo', () => {
+    const chama = (agenda) => (t, s) => ['X000', 'X001', 'X002'].forEach((op) => S.entrada(s, op, agenda.some(([a, o]) => o === op && t >= a && t < a + 200)));
+    const r = rodarPlanta(EX.projeto('elevador'), 'elevador', 20000, chama([[0, 'X002'], [7000, 'X001'], [12000, 'X000']]), 20);
+    igual(r.e.alarmes, []);
+    ok(Math.abs(r.e.pos) <= 0.03, 'voltou ao térreo: ' + r.e.pos);
+    igual(r.eventos.filter((x) => x === true).length, 1, 'missão');
+    const r2 = rodarPlanta(EX.projeto('elevador'), 'elevador', 6000, chama([[0, 'X002']]), 20);
+    ok(Math.abs(r2.e.pos - 2) <= 0.03 && !S.ler(r2.s, 'Y000'), 'parou no 2º: ' + r2.e.pos);
+    const r3 = rodarPlanta(EX.projeto('elevador'), 'elevador', 9000, chama([[0, 'X002'], [6000, 'X001']]), 20);
+    ok(Math.abs(r3.e.pos - 1) <= 0.03, 'desceu ao 1º: ' + r3.e.pos);
+});
+
+teste('Planta elevador: porta aberta não deixa andar; sem sensor bate no topo; sobe e desce juntos', () => {
+    const r = rodarPlanta(EX.projeto('elevador'), 'elevador', 4000, (t, s, e) => { if (t === 0) e.porta = true; S.entrada(s, 'X002', t < 200); }, 20);
+    ok(Math.abs(r.e.pos) <= 0.03 && !r.e.alarmes.length, 'parado com a porta aberta');
+    const r2 = rodarPlanta(EX.projeto('elevador'), 'elevador', 8000, (t, s, e) => { e.falhas.s2 = true; S.entrada(s, 'X002', t < 200); }, 20);
+    ok(r2.e.alarmes.some((a) => a.id === 'topo'), 'bateu no topo');
+    const r3 = rodarPlanta(proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] }, { l: [{ c: ['NA X0'], s: 'OUT Y1' }] }), 'elevador', 300, (t, s) => S.entrada(s, 'X000', true), 20);
+    ok(r3.e.alarmes.some((a) => a.id === 'ambos'), 'ambos');
+    const r4 = rodarPlanta(proj({ l: [{ c: ['NA X0'], s: 'OUT Y0' }] }), 'elevador', 1000, (t, s, e) => { if (t === 0) e.porta = true; S.entrada(s, 'X000', true); }, 20);
+    ok(r4.e.alarmes.some((a) => a.id === 'porta'), 'andou com a porta aberta');
+    const def = PL.porId('elevador');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('elevador'))).completo, true, 'o exemplo do elevador pode ser gravado no CLP');
+});
+
 // ---------------------------------------------------------------- execução
 async function executar(saida) {
     let falhas = 0;

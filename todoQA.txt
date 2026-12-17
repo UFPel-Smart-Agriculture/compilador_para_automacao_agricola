@@ -102,7 +102,15 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    mistura (camadas → verde). Alarmes: receita errada (proporção/quantidade), saiu sem misturar, transbordo,
    misturador em seco, entrada e saída juntas. Exemplo em passos M0–M3 com T0/T1 5 s e T2 10 s; missão "Receita no
    ponto" (3 lotes bons seguidos). Cartões das plantas não ativas ficam sem descrição (lista mais curta).
-26 [futuro] Outras plantas: semáforo de cruzamento, elevador de carga.
+26 [resolvido 16/12/2026] Planta semáforo de cruzamento (vista de cima): chaves X000 liga e X001 noturno;
+   Y000–Y002 rua A, Y003–Y005 rua B; carros chegam sozinhos, param no vermelho, cruzam no verde (no amarelo só com o
+   cruzamento livre). Alarmes: conflito (verde com a outra rua liberada), batida, duas cores, verde→vermelho sem
+   amarelo. Exemplo T0–T3 em cascata + amarelo piscando (M8013); missão "Trânsito em ordem".
+27 [resolvido 16/12/2026] Planta elevador de carga (3 andares): botões X000–X002, sensores X003–X005, porta X006
+   (abre só parado num andar), Y000 sobe, Y001 desce, Y002 sinaleiro. Alarmes: sobe e desce juntos, andou com a
+   porta aberta, bateu no topo/fundo. Exemplo com chamadas M0–M2, M10 (abaixo do 1º) e intertravamento; missão
+   "Entrega em todos os andares". Aviso de "programa não usa sensores" agora considera chaves também.
+28 [futuro] Mais plantas, se pedirem.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -161,3 +169,5 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 5e (16/12/2026): misturador — node 41 de 41 (2 novos: receita completa e 3 lotes; passos 2 e 3 no tempo;
   T1 = 3 s → receita errada; mistura 2 s → saiu sem misturar; válvula entupida; código completo para o CLP).
   verificar_plantas (4 plantas), verificar_interface e verificar_gravador: 0 falhas.
+- Rodada 5f (16/12/2026): cruzamento e elevador — node 45 de 45 (4 novos); verificar_plantas (6 plantas),
+  verificar_interface e verificar_gravador: 0 falhas.

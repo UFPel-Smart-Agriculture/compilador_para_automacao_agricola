@@ -310,3 +310,4 @@ kbd { font-family: Consolas, monospace; font-size: .78rem; background: #fff; bor
   .ladder-rolagem { overflow: visible; }
   .degrau { break-inside: avoid; }
 }
+#pl-lista { align-items: start; }
