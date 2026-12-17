@@ -718,7 +718,184 @@ const Plantas = (() => {
         }
     };
 
-    const LISTA = [portao, caixa, esteira, misturador, cruzamento, elevador];
+    // ------------------------------------------------------------ unidade de recebimento de grãos (vista de lado)
+    // Caminhão no tombador → moega → elevador de canecas 1 → pré-limpeza (peneira vibratória + ar) → elevador 2 → secador.
+    // Massa em "cargas de caminhão" (1 = caminhão cheio). Umidade em fração (0,20 = 20 %).
+    const graos = {
+        id: 'graos',
+        icone: '🌾',
+        nome: 'Recebimento de grãos',
+        descricao: 'Caminhão no tombador, moega, dois elevadores de canecas, pré-limpeza (peneira vibratória com ar) e secador com controle de temperatura. O grão chega com 20 % de umidade e deve sair do secador com 13 %.',
+        exemplo: 'graos',
+        dicaSim: 'Simulando: com o caminhão parado no tombador, aperte X000 (OK). Depois acompanhe a moega, os elevadores, a pré-limpeza e o secador.',
+        io: [
+            { op: 'X000', nome: 'Botão OK (inicia a descarga)', tipo: 'botao' },
+            { op: 'X001', nome: 'Caminhão posicionado no tombador', tipo: 'sensor' },
+            { op: 'X002', nome: 'Tombador em cima (fim de curso)', tipo: 'sensor' },
+            { op: 'X003', nome: 'Tombador embaixo (fim de curso)', tipo: 'sensor' },
+            { op: 'X004', nome: 'Moega com grão', tipo: 'sensor' },
+            { op: 'X005', nome: 'Termostato: secador a 70 °C ou mais', tipo: 'sensor' },
+            { op: 'X006', nome: 'Umidade do grão chegou a 13 %', tipo: 'sensor' },
+            { op: 'X007', nome: 'Secador vazio', tipo: 'sensor' },
+            { op: 'Y000', nome: 'Tombador sobe', tipo: 'saida' },
+            { op: 'Y001', nome: 'Tombador desce', tipo: 'saida' },
+            { op: 'Y002', nome: 'Elevador de canecas 1 (moega → pré-limpeza)', tipo: 'saida' },
+            { op: 'Y003', nome: 'Pré-limpeza (peneira vibratória + ar)', tipo: 'saida' },
+            { op: 'Y004', nome: 'Elevador de canecas 2 (pré-limpeza → secador)', tipo: 'saida' },
+            { op: 'Y005', nome: 'Queimador do secador', tipo: 'saida' },
+            { op: 'Y006', nome: 'Descarga do secador', tipo: 'saida' }
+        ],
+        falhas: [
+            { id: 'termo', nome: 'Termostato (X005) quebrado: nunca avisa que chegou a 70 °C' },
+            { id: 'fcc', nome: 'Fim de curso do tombador em cima (X002) quebrado' }
+        ],
+        desafios: [
+            'Com o exemplo: receba um caminhão inteiro e entregue o grão seco a 13 % sem alarme (missão).',
+            'Por que o exemplo liga primeiro o elevador 2, depois a pré-limpeza e só então o elevador 1? Inverta a ordem e veja.',
+            'Ligue a falha do termostato. O que acontece com a temperatura? Como proteger o secador (dica: um segundo termostato de segurança ou um temporizador)?'
+        ],
+        UMID_ENTRA: 0.20, UMID_META: 0.13,
+        T_AMB: 25, T_PONTO: 70, T_MAX: 95,
+
+        _caminhao() { return { x: 0, carga: 1, estado: 'parado', espera: 0 }; },
+        novo() {
+            return { cam: this._caminhao(), ang: 0, forca: 0, moega: 0, pre: 0, impurezas: 0, lim: 0, sec: 0, u: this.UMID_ENTRA, T: this.T_AMB,
+                silo: 0, lotes: 0, uSaida: null, descarregando: false, alarmes: [], falhas: {}, feito: false, vib: 0 };
+        },
+
+        sensores(e) {
+            return {
+                X001: !!e.cam && e.cam.estado === 'parado',
+                X002: e.ang >= 0.99 && !e.falhas.fcc,
+                X003: e.ang <= 0.01,
+                X004: e.moega > 0.01,
+                X005: e.T >= this.T_PONTO && !e.falhas.termo,
+                X006: e.sec > 0.02 && e.u <= this.UMID_META + 0.0005,
+                X007: e.sec <= 0.01
+            };
+        },
+
+        extras(e) { return [{ id: 'caminhao', icone: '🚛', rotulo: e.cam ? 'Caminhão no pátio' : 'Chamar outro caminhão', on: !!e.cam, titulo: 'Traz um caminhão cheio para o tombador (só com o tombador embaixo)' }]; },
+        alternar(e, id) {
+            if (id !== 'caminhao') return null;
+            if (e.cam) return 'Já tem um caminhão no tombador.';
+            if (e.ang > 0.01) return 'Abaixe o tombador antes de chamar outro caminhão.';
+            e.cam = { x: -1, carga: 1, estado: 'chegando', espera: 0 }; return null;
+        },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, ev = {};
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const sobe = y('Y000'), desce = y('Y001'), el1 = y('Y002'), pre = y('Y003'), el2 = y('Y004'), quei = y('Y005'), desc = y('Y006');
+            // caminhão chegando / saindo
+            const c = e.cam;
+            if (c && c.estado === 'chegando') { c.x = Math.min(0, c.x + 0.5 * s); if (c.x >= 0) c.estado = 'parado'; }
+            if (c && c.estado === 'parado' && c.carga <= 0.005 && e.ang <= 0.01) { c.espera += s; if (c.espera > 1) c.estado = 'saindo'; }
+            if (c && c.estado === 'saindo') { c.x += 0.5 * s; if (c.x > 1.3) e.cam = null; }
+            // tombador (4 s para subir)
+            if (sobe && desce) alarme('tombAmbos', '⚡ Tombador com SOBE e DESCE ligados juntos. Falta intertravamento.');
+            else if (sobe) { if (e.ang >= 1) e.forca += s; else { e.ang = Math.min(1, e.ang + 0.25 * s); e.forca = 0; } }
+            else if (desce) { if (e.ang <= 0) e.forca += s; else { e.ang = Math.max(0, e.ang - 0.25 * s); e.forca = 0; } }
+            else e.forca = 0;
+            if (e.forca > 1.5) alarme('tombForca', '🔥 Pistão do tombador forçando no fim do curso: desligue sobe/desce no fim de curso.');
+            if ((sobe || desce) && (!c || c.estado !== 'parado')) alarme('tombSem', '🚛 Tombador mexeu sem caminhão posicionado.');
+            // caminhão → moega
+            if (c && c.estado === 'parado' && e.ang > 0.4 && c.carga > 0) {
+                const q = Math.min(c.carga, 0.15 * Math.min(1, (e.ang - 0.4) / 0.5) * s);
+                c.carga -= q; e.moega += q;
+            }
+            if (e.moega > 1.2) { e.moega = 1.2; alarme('moega', '🌾 A moega transbordou: o elevador 1 não está tirando o grão.'); }
+            // elevador 1: moega → pré-limpeza
+            if (el1) { const q = Math.min(e.moega, 0.12 * s); e.moega -= q; e.pre += q; }
+            // pré-limpeza: tira 4 % de impurezas leves com o ar
+            e.vib = pre ? (e.vib + s * 30) % 2 : 0;
+            if (pre) { const q = Math.min(e.pre, 0.15 * s); e.pre -= q; e.impurezas += q * 0.04; e.lim += q * 0.96; }
+            if (e.pre > 0.15) alarme('preEmbucha', '🧱 A pré-limpeza embuchou: o elevador 1 manda grão com ela parada. Ligue de trás para a frente (elevador 2, pré-limpeza, elevador 1).');
+            // elevador 2: pré-limpeza → secador
+            if (el2) { const q = Math.min(e.lim, 0.15 * s); e.lim -= q; if (q > 0) { e.u = (e.u * e.sec + this.UMID_ENTRA * q) / (e.sec + q); e.sec += q; } }
+            if (e.lim > 0.15) alarme('el2Embucha', '🧱 Grão acumulando na saída da pré-limpeza: o elevador 2 está parado.');
+            // secador: temperatura e secagem
+            if (quei) e.T += 8 * s; else e.T -= (e.T - this.T_AMB) * 0.08 * s;
+            if (e.T >= this.T_MAX) alarme('fogo', `🔥 Secador passou de ${this.T_MAX} °C: risco de queimar o grão e de incêndio. O queimador deve desligar no termostato (X005).`);
+            if (quei && e.sec <= 0.02) alarme('secoVazio', '♨ Queimador ligado com o secador vazio (gasto de lenha/gás à toa).');
+            if (e.sec > 0.02 && e.T > 55) e.u = Math.max(0.08, e.u - 0.005 * (e.T - 55) / 15 * s);
+            // descarga do secador
+            if (desc && e.sec > 0.01) {
+                if (!e.descarregando) {
+                    e.descarregando = true; e.uSaida = e.u;
+                    if (e.u > this.UMID_META + 0.006) alarme('umido', `💧 O grão saiu do secador úmido (${(e.u * 100).toFixed(1)} %). Tem que esperar chegar a 13 % (X006).`);
+                    if (e.u < this.UMID_META - 0.015) alarme('seco', `🌵 O grão saiu seco demais (${(e.u * 100).toFixed(1)} %): perdeu peso e pode quebrar.`);
+                }
+                const q = Math.min(e.sec, 0.15 * s); e.sec -= q; e.silo += q;
+            }
+            if (e.descarregando && e.sec <= 0.01) {
+                e.descarregando = false; e.sec = 0; e.u = this.UMID_ENTRA; e.lotes++;
+                if (!e.feito && !e.alarmes.length && e.silo >= 0.9) { e.feito = true; ev.cicloCompleto = true; }
+            }
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300, chao = 236;
+            const piv = 196;                                     // pivô do tombador (lado da moega)
+            const c = e.cam, deg = e.ang * 32;
+            const bal = (v, cap) => Math.max(0, Math.min(1, v / cap));
+            const caneca = (x, y1, y2, ligado) => `<g><rect x="${x}" y="${y1}" width="16" height="${y2 - y1}" fill="#e9eeec" stroke="#2c3a3a" stroke-width="2"/>
+                <line x1="${x + 8}" y1="${y2 - 4}" x2="${x + 8}" y2="${y1 + 4}" stroke="${ligado ? '#c58f1b' : '#b8c2bf'}" stroke-width="6" stroke-dasharray="5 7"${ligado ? ' class="pl-fluxo"' : ''}/>
+                <path d="M${x - 4} ${y1} L${x + 8} ${y1 - 12} L${x + 20} ${y1} Z" fill="${ligado ? '#d9f6c0' : '#fff'}" stroke="#2c3a3a"/></g>`;
+            const jato = (x1, y1, x2, y2, ativo) => ativo ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e0b03c" stroke-width="5" stroke-dasharray="4 4" class="pl-fluxo"/>` : '';
+            const fluiCam = c && c.estado === 'parado' && e.ang > 0.4 && c.carga > 0;
+            const caminhao = c ? `<g transform="translate(${c.x * 260},0)"><g transform="rotate(${c.estado === 'parado' ? deg : 0} ${piv} ${chao - 8})">
+                <rect x="14" y="${chao - 18}" width="184" height="10" fill="#6b7a7f"/>
+                <rect x="20" y="${chao - 64}" width="38" height="44" rx="6" fill="#2f6fd6"/><rect x="26" y="${chao - 58}" width="22" height="16" rx="2" fill="#d6e6ff"/>
+                <rect x="62" y="${chao - 70}" width="134" height="52" fill="#e3ebe9" stroke="#2c3a3a" stroke-width="2"/>
+                <rect x="64" y="${chao - 18 - 50 * bal(c.carga, 1)}" width="130" height="${50 * bal(c.carga, 1)}" fill="#e0b03c"/>
+                <circle cx="46" cy="${chao - 8}" r="10" fill="#2c3a3a"/><circle cx="150" cy="${chao - 8}" r="10" fill="#2c3a3a"/><circle cx="176" cy="${chao - 8}" r="10" fill="#2c3a3a"/>
+              </g></g>` : '';
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Recebimento de grãos: secador ${Math.round(e.T)} °C, umidade ${(e.u * 100).toFixed(1)} %">
+              <rect x="0" y="${chao}" width="${W}" height="${H - chao}" fill="#d9ccb4"/>
+              <rect x="10" y="${chao - 4}" width="${piv - 6}" height="6" fill="#55615f"/>
+              <path d="M${piv + 4} ${chao} L${piv + 64} ${chao} L${piv + 44} ${chao + 50} L${piv + 24} ${chao + 50} Z" fill="#f4f7f6" stroke="#2c3a3a" stroke-width="2"/>
+              <rect x="${piv + 24}" y="${chao + 50 - 46 * bal(e.moega, 1.2)}" width="20" height="${46 * bal(e.moega, 1.2)}" fill="#e0b03c"/>
+              <text x="${piv + 34}" y="${H - 4}" text-anchor="middle" class="pl-rot">moega</text>
+              ${jato(piv + 4, chao - 20, piv + 30, chao + 8, fluiCam)}
+              ${caminhao}
+              <text x="16" y="20" class="pl-rot">tombador: ${Math.round(e.ang * 100)} % · Y000 sobe · Y001 desce</text>
+              ${caneca(piv + 70, 40, chao + 50, on('Y002'))}
+              <text x="${piv + 78}" y="${chao + 64}" text-anchor="middle" class="pl-rot">Y002</text>
+              <path d="M${piv + 86} 40 L${piv + 104} 74" stroke="#9aa9a6" stroke-width="6"/>
+              <g transform="translate(${piv + 100 + (on('Y003') ? (e.vib > 1 ? 2 : -2) : 0)},76)">
+                <rect width="96" height="44" rx="4" fill="${on('Y003') ? '#d9f6c0' : '#fff'}" stroke="#2c3a3a" stroke-width="2"/>
+                <line x1="8" y1="18" x2="88" y2="26" stroke="#2c3a3a" stroke-dasharray="3 3"/><line x1="8" y1="30" x2="88" y2="38" stroke="#2c3a3a" stroke-dasharray="3 3"/>
+                <text x="48" y="13" text-anchor="middle" class="pl-rot">pré-limpeza</text>
+                <text x="48" y="58" text-anchor="middle" class="pl-rot">Y003</text>
+              </g>
+              ${on('Y003') ? `<g class="pl-fluxo"><line x1="${piv + 148}" y1="74" x2="${piv + 148}" y2="38" stroke="#a7b3af" stroke-width="3" stroke-dasharray="2 6"/></g>` : ''}
+              <text x="${piv + 140}" y="148" text-anchor="middle" class="pl-rot">impurezas ${(e.impurezas * 100).toFixed(1)} %</text>
+              <path d="M${piv + 190} 120 L${piv + 214} ${chao + 40}" stroke="#9aa9a6" stroke-width="6"/>
+              ${caneca(piv + 216, 30, chao + 50, on('Y004'))}
+              <text x="${piv + 224}" y="${chao + 64}" text-anchor="middle" class="pl-rot">Y004</text>
+              <path d="M${piv + 232} 30 L${piv + 262} 52" stroke="#9aa9a6" stroke-width="6"/>
+              <rect x="${piv + 262}" y="44" width="96" height="${chao - 44}" fill="#f4f7f6" stroke="#2c3a3a" stroke-width="3"/>
+              <rect x="${piv + 264}" y="${chao - (chao - 48) * bal(e.sec, 1)}" width="92" height="${(chao - 48) * bal(e.sec, 1)}" fill="${e.u <= this.UMID_META + 0.0005 ? '#d6a64a' : '#e8c46a'}"/>
+              <text x="${piv + 310}" y="66" text-anchor="middle" class="pl-tit">SECADOR</text>
+              <text x="${piv + 310}" y="86" text-anchor="middle" class="pl-tit">${Math.round(e.T)} °C</text>
+              <text x="${piv + 310}" y="104" text-anchor="middle" class="pl-rot">umidade ${e.sec > 0.01 ? (e.u * 100).toFixed(1) + ' %' : '—'}</text>
+              <g transform="translate(${piv + 362},${chao - 46})">
+                <rect width="30" height="40" rx="4" fill="${on('Y005') ? '#ffe0b2' : '#fff'}" stroke="#2c3a3a"/>
+                ${on('Y005') ? '<path d="M15 34 C5 24 12 14 15 6 C18 14 25 24 15 34 Z" fill="#ff7a1a" class="pl-pisca"/>' : ''}
+                <text x="15" y="54" text-anchor="middle" class="pl-rot">Y005</text>
+              </g>
+              <path d="M${piv + 300} ${chao} L${piv + 300} ${chao + 18} L${piv + 380} ${chao + 18}" fill="none" stroke="#9aa9a6" stroke-width="6"/>
+              <rect x="${piv + 316}" y="${chao + 10}" width="16" height="16" fill="${on('Y006') ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a"/>
+              ${jato(piv + 384, chao + 18, piv + 384, H - 12, on('Y006') && e.sec > 0.01)}
+              <path d="M${piv + 362} ${H - 4} Q${piv + 384} ${H - 4 - Math.min(30, e.silo * 30)} ${piv + 406} ${H - 4} Z" fill="#d6a64a"/>
+              <text x="${piv + 330}" y="${H - 4}" text-anchor="end" class="pl-rot">Y006 · seco: ${Math.round(e.silo * 100)} %${e.uSaida !== null ? ` a ${(e.uSaida * 100).toFixed(1)} %` : ''}</text>
+            </svg>`;
+        }
+    };
+
+    const LISTA = [portao, caixa, esteira, misturador, cruzamento, elevador, graos];
     const porId = (id) => LISTA.find((p) => p.id === id) || null;
 
     return { LISTA, porId, escX };

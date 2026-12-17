@@ -191,6 +191,38 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'graos', icone: '🌾', nome: 'Recebimento de grãos (planta virtual)', planta: 'graos',
+            descricao: 'OK (X000) com o caminhão posicionado: liga o transporte de trás para a frente (elevador 2, pré-limpeza em 1 s, elevador 1 em 2 s) e sobe o tombador; espera 10 s lá em cima e desce. Com a moega vazia, espera 5 s e desliga o transporte; aí seca (queimador liga e desliga no termostato de 70 °C) até a umidade chegar a 13 % e descarrega o secador. Teste na aba "Plantas virtuais".',
+            pulso: true,
+            rotulos: { X000: 'Botão OK', X001: 'Caminhão posicionado', X002: 'Tombador em cima', X003: 'Tombador embaixo', X004: 'Moega com grão', X005: 'Termostato 70 °C', X006: 'Umidade 13 %', X007: 'Secador vazio',
+                Y000: 'Tombador sobe', Y001: 'Tombador desce', Y002: 'Elevador 1', Y003: 'Pré-limpeza', Y004: 'Elevador 2', Y005: 'Queimador', Y006: 'Descarga secador',
+                M0: 'Passo: tombando', M1: 'Passo: baixando tombador', M3: 'Passo: secando', M4: 'Passo: descarregando', M10: 'Transporte ligado',
+                T0: 'Tempo tombado 10 s', T10: 'Atraso pré-limpeza 1 s', T11: 'Atraso elevador 1 2 s', T12: 'Esvaziar transporte 5 s' },
+            degraus: [
+                { com: 'OK com caminhão posicionado e tombador embaixo, máquina parada: começa', l: [{ c: ['NA X0', 'NA X1', 'NA X3', 'NF M1', 'NF M3', 'NF M4'], s: 'SET M0' }] },
+                { l: [{ c: ['NA X0', 'NA X1', 'NA X3', 'NF M1', 'NF M3', 'NF M4'], s: 'SET M10' }] },
+                { com: 'Passo 1: sobe o tombador até o fim de curso de cima', l: [{ c: ['NA M0', 'NF X2', 'NF Y1'], s: 'OUT Y0' }] },
+                { com: 'Lá em cima, espera 10 s o caminhão esvaziar', l: [{ c: ['NA M0', 'NA X2'], s: 'TMR T0 100' }] },
+                { l: [{ c: ['NA T0'], s: 'SET M1' }] },
+                { l: [{ c: ['NA T0'], s: 'RST M0' }] },
+                { com: 'Passo 2: desce o tombador até o fim de curso de baixo', l: [{ c: ['NA M1', 'NF X3', 'NF Y0'], s: 'OUT Y1' }] },
+                { l: [{ c: ['NA M1', 'NA X3'], s: 'RST M1' }] },
+                { com: 'Transporte: liga de trás para a frente (elevador 2 → pré-limpeza → elevador 1)', l: [{ c: ['NA M10'], s: 'OUT Y4' }] },
+                { l: [{ c: ['NA M10'], s: 'TMR T10 10' }] },
+                { l: [{ c: ['NA M10'], s: 'TMR T11 20' }] },
+                { l: [{ c: ['NA T10'], s: 'OUT Y3' }] },
+                { l: [{ c: ['NA T11'], s: 'OUT Y2' }] },
+                { com: 'Tombador parado e moega vazia: espera 5 s esvaziar o transporte, desliga e vai secar', l: [{ c: ['NA M10', 'NF M0', 'NF M1', 'NF X4'], s: 'TMR T12 50' }] },
+                { l: [{ c: ['NA T12'], s: 'SET M3' }] },
+                { l: [{ c: ['NA T12'], s: 'RST M10' }] },
+                { com: 'Passo 3: queimador liga abaixo de 70 °C e desliga no termostato (controle liga-desliga)', l: [{ c: ['NA M3', 'NF X5', 'NF X6'], s: 'OUT Y5' }] },
+                { com: 'Umidade chegou a 13 %: vai descarregar', l: [{ c: ['NA M3', 'NA X6'], s: 'SET M4' }] },
+                { l: [{ c: ['NA M4'], s: 'RST M3' }] },
+                { com: 'Passo 4: descarrega o secador até ficar vazio', l: [{ c: ['NA M4'], s: 'OUT Y6' }] },
+                { l: [{ c: ['NA M4', 'NA X7'], s: 'RST M4' }] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

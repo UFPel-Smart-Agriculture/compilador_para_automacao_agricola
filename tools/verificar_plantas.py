@@ -109,6 +109,20 @@ with sync_playwright() as p:
     segurar(pg, 'X000'); pg.wait_for_timeout(6000)
     checar(abs(pg.evaluate("App.pl.e.pos")) < 0.04 and pg.inner_text('#pl-alarmes').strip() == '', 'voltou ao térreo sem alarme')
     pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    # ---- recebimento de grãos
+    pg.click('[data-acao="pl-usar"][data-planta="graos"]'); pg.wait_for_timeout(200)
+    pg.click('[data-acao="pl-exemplo"]'); pg.wait_for_timeout(200)
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    segurar(pg, 'X000'); pg.wait_for_timeout(8000)
+    checar(pg.evaluate("App.pl.e.ang") > 0.9 and pg.evaluate("App.pl.e.moega + App.pl.e.pre + App.pl.e.lim + App.pl.e.sec") > 0.2, 'tombador em cima e grão descendo para a moega')
+    pg.screenshot(path='/tmp/graos1.png')
+    for _ in range(120):
+        if pg.evaluate("App.pl.e.lotes") > 0: break
+        pg.wait_for_timeout(500)
+    pg.screenshot(path='/tmp/graos2.png')
+    us = pg.evaluate("App.pl.e.uSaida")
+    checar(us is not None and abs(us - 0.13) < 0.007 and pg.inner_text('#pl-alarmes').strip() == '', f'grão entregue a 13 % sem alarme ({us})')
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
     for w in [360, 768, 1024, 1920]:
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(100)
         sw = pg.evaluate('document.documentElement.scrollWidth'); checar(sw <= w, f'{w}px sem estouro ({sw})')

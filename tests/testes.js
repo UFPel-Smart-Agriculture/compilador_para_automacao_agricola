@@ -523,6 +523,35 @@ teste('Planta elevador: porta aberta não deixa andar; sem sensor bate no topo; 
     igual(CF.gerar(L.compilar(EX.projeto('elevador'))).completo, true, 'o exemplo do elevador pode ser gravado no CLP');
 });
 
+teste('Planta grãos: o exemplo descarrega o caminhão, limpa, seca a 13 % e entrega sem alarme', () => {
+    const r = rodarPlanta(EX.projeto('graos'), 'graos', 90000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    igual(r.e.alarmes, []);
+    ok(r.e.silo > 0.9 && r.e.sec <= 0.01, 'entregue: ' + r.e.silo);
+    ok(Math.abs(r.e.uSaida - 0.13) <= 0.006, 'umidade na saída: ' + r.e.uSaida);
+    ok(Math.abs(r.e.impurezas - 0.04) < 0.005, 'impurezas: ' + r.e.impurezas);
+    ok(r.e.T < 90, 'temperatura máxima ok');
+    igual(r.eventos.filter((x) => x === true).length, 1, 'missão');
+    ok(r.e.cam === null || r.e.cam.estado !== 'parado', 'caminhão vazio foi embora');
+});
+
+teste('Planta grãos: ordem errada embucha; sem termostato pega fogo; descarregar cedo sai úmido', () => {
+    const p = EX.projeto('graos');
+    p.degraus[12].linhas[0][0] = { t: 'NA', op: 'M10' };           // elevador 1 liga junto, pré-limpeza só depois
+    p.degraus[11].linhas[0][0] = { t: 'NA', op: 'T11' };
+    p.degraus[10].linhas[0][L.NC - 1].k = 80;                      // pré-limpeza só 8 s depois
+    const r = rodarPlanta(p, 'graos', 20000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(r.e.alarmes.some((a) => a.id === 'preEmbucha'), 'embuchou: ' + JSON.stringify(r.e.alarmes));
+    const r2 = rodarPlanta(EX.projeto('graos'), 'graos', 60000, (t, s, e) => { e.falhas.termo = true; S.entrada(s, 'X000', t < 200); }, 50);
+    ok(r2.e.alarmes.some((a) => a.id === 'fogo'), 'fogo');
+    const p3 = EX.projeto('graos');
+    p3.degraus[17].linhas[0][1] = { t: 'NA', op: 'X5' };          // vai descarregar quando chega a 70 °C
+    const r3 = rodarPlanta(p3, 'graos', 60000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(r3.e.alarmes.some((a) => a.id === 'umido'), 'saiu úmido');
+    const def = PL.porId('graos');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('graos'))).completo, true, 'o exemplo dos grãos pode ser gravado no CLP');
+});
+
 // ---------------------------------------------------------------- execução
 async function executar(saida) {
     let falhas = 0;

@@ -110,7 +110,13 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    (abre só parado num andar), Y000 sobe, Y001 desce, Y002 sinaleiro. Alarmes: sobe e desce juntos, andou com a
    porta aberta, bateu no topo/fundo. Exemplo com chamadas M0–M2, M10 (abaixo do 1º) e intertravamento; missão
    "Entrega em todos os andares". Aviso de "programa não usa sensores" agora considera chaves também.
-28 [futuro] Mais plantas, se pedirem.
+28 [resolvido 16/12/2026] Planta recebimento de grãos: caminhão no tombador (X001, fins de curso X002/X003, Y000
+   sobe/Y001 desce), moega (X004), elevador de canecas 1 (Y002), pré-limpeza vibratória com ar (Y003, tira 4 % de
+   impurezas), elevador 2 (Y004), secador com queimador (Y005), termostato 70 °C (X005), umidade 13 % (X006),
+   descarga (Y006) e secador vazio (X007). Grão entra a 20 %. Alarmes: embuchamento (ordem de partida), moega
+   transbordando, tombador forçando/sem caminhão, fogo (> 95 °C), queimador sem grão, grão úmido ou seco demais.
+   Exemplo em passos com partida em cascata reversa e controle liga-desliga de temperatura; missão "Safra no ponto".
+29 [futuro] Mais plantas, se pedirem.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -171,3 +177,6 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
   verificar_plantas (4 plantas), verificar_interface e verificar_gravador: 0 falhas.
 - Rodada 5f (16/12/2026): cruzamento e elevador — node 45 de 45 (4 novos); verificar_plantas (6 plantas),
   verificar_interface e verificar_gravador: 0 falhas.
+- Rodada 5g (16/12/2026): recebimento de grãos — node 47 de 47 (2 novos: ciclo completo ~48 s, saída 13,0 %,
+  4 % de impurezas, T máx ~70 °C; ordem errada embucha, termostato quebrado dá fogo, descarregar a 70 °C sai úmido).
+  verificar_plantas (7 plantas), verificar_interface e verificar_gravador: 0 falhas.
