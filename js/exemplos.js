@@ -128,6 +128,30 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'misturador', icone: '🧪', nome: 'Misturador de líquidos (planta virtual)', planta: 'misturador',
+            descricao: 'Receita em passos (memórias M0 a M3): a botoeira X000 abre a válvula do tanque 1 (Y000) por 5 s, depois a do tanque 2 (Y001) por 5 s; liga o misturador (Y002) por 10 s e abre a saída (Y003) até o sensor X001 dizer que esvaziou. Teste na aba "Plantas virtuais".',
+            pulso: true,
+            rotulos: { X000: 'Botoeira 1', X001: 'Tanque vazio', Y000: 'Válvula tanque 1', Y001: 'Válvula tanque 2', Y002: 'Misturador', Y003: 'Válvula saída',
+                M0: 'Passo 1: tanque 1', M1: 'Passo 2: tanque 2', M2: 'Passo 3: mistura', M3: 'Passo 4: esvazia', T0: '5 s tanque 1', T1: '5 s tanque 2', T2: '10 s mistura' },
+            degraus: [
+                { com: 'Botoeira com a máquina parada: começa o passo 1', l: [{ c: ['NA X0', 'NF M1', 'NF M2', 'NF M3'], s: 'SET M0' }] },
+                { com: 'Passo 1: válvula do tanque 1 por 5 s', l: [{ c: ['NA M0'], s: 'OUT Y0' }] },
+                { l: [{ c: ['NA M0'], s: 'TMR T0 50' }] },
+                { com: 'Fim dos 5 s: vai para o passo 2', l: [{ c: ['NA T0'], s: 'SET M1' }] },
+                { l: [{ c: ['NA T0'], s: 'RST M0' }] },
+                { com: 'Passo 2: válvula do tanque 2 por 5 s', l: [{ c: ['NA M1'], s: 'OUT Y1' }] },
+                { l: [{ c: ['NA M1'], s: 'TMR T1 50' }] },
+                { com: 'Fim dos 5 s: vai para o passo 3', l: [{ c: ['NA T1'], s: 'SET M2' }] },
+                { l: [{ c: ['NA T1'], s: 'RST M1' }] },
+                { com: 'Passo 3: misturador por 10 s', l: [{ c: ['NA M2'], s: 'OUT Y2' }] },
+                { l: [{ c: ['NA M2'], s: 'TMR T2 100' }] },
+                { com: 'Fim dos 10 s: vai para o passo 4', l: [{ c: ['NA T2'], s: 'SET M3' }] },
+                { l: [{ c: ['NA T2'], s: 'RST M2' }] },
+                { com: 'Passo 4: abre a saída até o tanque esvaziar (X001)', l: [{ c: ['NA M3'], s: 'OUT Y3' }] },
+                { l: [{ c: ['NA M3', 'NA X1'], s: 'RST M3' }] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

@@ -345,7 +345,7 @@ const App = {
         const { def, e, ligada } = this.pl;
         const sim = this.sim, sen = def.sensores(e);
         const on = (op) => (sim ? Simulador.ler(sim, op) : (op in sen ? sen[op] : false));
-        $('#pl-lista').innerHTML = Plantas.LISTA.map((p) => `<div class="exemplo${p === def && ligada ? ' ativa' : ''}"><b>${p.icone} ${esc(p.nome)}</b><p>${esc(p.descricao)}</p>
+        $('#pl-lista').innerHTML = Plantas.LISTA.map((p) => `<div class="exemplo${p === def && ligada ? ' ativa' : ''}"><b>${p.icone} ${esc(p.nome)}</b>${p === def ? `<p>${esc(p.descricao)}</p>` : ''}
             ${p === def && ligada ? '<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-desligar" title="O simulador volta a usar só as entradas do painel">Ligada ✓ · desligar</button>'
         : `<button type="button" class="btn btn-secondary btn-sm" data-acao="pl-usar" data-planta="${escAttr(p.id)}">Usar esta planta</button>`}</div>`).join('');
         $('#pl-titulo').textContent = `${def.icone} ${def.nome}${ligada ? '' : ' (desligada)'}`;

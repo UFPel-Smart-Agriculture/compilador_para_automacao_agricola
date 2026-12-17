@@ -72,6 +72,20 @@ with sync_playwright() as p:
     segurar(pg, 'X001'); pg.wait_for_timeout(300)
     checar('parada' in pg.inner_html('#pl-cena'), 'X001 para a esteira')
     pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    # ---- misturador
+    pg.click('[data-acao="pl-usar"][data-planta="misturador"]'); pg.wait_for_timeout(200)
+    pg.click('[data-acao="pl-exemplo"]'); pg.wait_for_timeout(200)
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    segurar(pg, 'X000'); pg.wait_for_timeout(3000)
+    checar('rgb(47,111,214)' in pg.inner_html('#pl-cena') and pg.evaluate("App.pl.e.v1") > 0.1, 'válvula 1 enchendo de azul')
+    pg.wait_for_timeout(9000)
+    checar(pg.evaluate("App.pl.e.mix") > 0.1, f'misturando ({pg.evaluate("App.pl.e.mix"):.2f})')
+    pg.screenshot(path='/tmp/misturador.png')
+    for _ in range(40):
+        if pg.evaluate("App.pl.e.lotes + App.pl.e.ruins") > 0: break
+        pg.wait_for_timeout(500)
+    checar(pg.evaluate("App.pl.e.lotes") == 1 and pg.inner_text('#pl-alarmes').strip() == '', 'um lote bom, sem alarme')
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
     for w in [360, 768, 1024, 1920]:
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(100)
         sw = pg.evaluate('document.documentElement.scrollWidth'); checar(sw <= w, f'{w}px sem estouro ({sw})')

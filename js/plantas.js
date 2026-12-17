@@ -376,7 +376,130 @@ const Plantas = (() => {
         }
     };
 
-    const LISTA = [portao, caixa, esteira];
+    // ------------------------------------------------------------ misturador: dois tanques de líquidos → tanque de mistura
+    const AZUL = [47, 111, 214], AMARELO = [242, 194, 48], VERDE = [52, 168, 83];
+    const mistura = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+    const rgb = (c) => `rgb(${c.join(',')})`;
+    const misturador = {
+        id: 'misturador',
+        icone: '🧪',
+        nome: 'Misturador de líquidos',
+        descricao: 'Dois tanques em cima (líquido azul e amarelo) despejam no tanque de mistura; um misturador mexe e a válvula de saída esvazia o produto. Cada válvula de cima aberta por 5 s enche 40 % do tanque.',
+        exemplo: 'misturador',
+        dicaSim: 'Simulando: aperte X000 (botoeira) para começar a receita e acompanhe as válvulas, o misturador e a saída.',
+        io: [
+            { op: 'X000', nome: 'Botoeira 1 (inicia a receita)', tipo: 'botao' },
+            { op: 'X001', nome: 'Sensor de tanque de mistura vazio', tipo: 'sensor' },
+            { op: 'Y000', nome: 'Válvula do tanque 1 (azul)', tipo: 'saida' },
+            { op: 'Y001', nome: 'Válvula do tanque 2 (amarelo)', tipo: 'saida' },
+            { op: 'Y002', nome: 'Motor do misturador', tipo: 'saida' },
+            { op: 'Y003', nome: 'Válvula de saída do produto', tipo: 'saida' }
+        ],
+        falhas: [
+            { id: 'v1', nome: 'Válvula do tanque 1 entupida: abre, mas não passa líquido' },
+            { id: 'vazio', nome: 'Sensor de vazio (X001) travado: diz que está vazio sempre' }
+        ],
+        desafios: [
+            'Com o exemplo: faça 3 lotes de produto verde seguidos, sem alarme (missão).',
+            'Mude o tempo da válvula 2 para 3 s (T1 K30). Que cor sai? O que o alarme diz?',
+            'Ponha uma lâmpada (Y004) acesa enquanto a receita estiver rodando e um botão de emergência que fecha tudo.'
+        ],
+        VAZAO: 0.08,      // fração do tanque de mistura por segundo por válvula de cima (5 s = 40 %)
+        SAIDA: 0.2,       // fração por segundo pela válvula de saída
+        MEXE: 0.1,        // homogeneização por segundo (10 s = 100 %)
+        META: 3,          // lotes bons seguidos para a missão
+
+        novo() { return { v1: 0, v2: 0, mix: 0, ang: 0, lotes: 0, ruins: 0, seguidos: 0, alarmes: [], falhas: {}, saindo: false, lote: null, feito: false }; },
+
+        _total(e) { return e.v1 + e.v2; },
+        sensores(e) { return { X001: this._total(e) <= 0.01 || !!e.falhas.vazio }; },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, ev = {};
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const a1 = y('Y000'), a2 = y('Y001'), mot = y('Y002'), sai = y('Y003');
+            if ((a1 || a2) && sai) alarme('entraSai', '🔁 Válvula de entrada e de saída abertas juntas: o produto sai sem receita.');
+            if (a1 && !e.falhas.v1) e.v1 += this.VAZAO * s;
+            if (a2) e.v2 += this.VAZAO * s;
+            if (a1 || a2) e.mix = Math.max(0, e.mix - 0.5 * s);      // líquido novo desfaz a mistura
+            if (this._total(e) > 1) { const f = 1 / this._total(e); e.v1 *= f; e.v2 *= f; alarme('transbordo', '💦 O tanque de mistura transbordou: válvula de cima aberta tempo demais.'); }
+            if (mot) {
+                e.ang = (e.ang + 360 * s) % 360;
+                if (this._total(e) < 0.05) alarme('seco', '⚙ Misturador ligado com o tanque vazio (o motor gira em seco).');
+                else e.mix = Math.min(1, e.mix + this.MEXE * s);
+            }
+            if (sai && this._total(e) > 0.01) {
+                if (!e.saindo) {                                        // começou a esvaziar: avalia o lote
+                    const tot = this._total(e), frac = e.v1 / tot;
+                    e.lote = { bom: true };
+                    if (e.mix < 0.9) { e.lote.bom = false; alarme('semMexer', '🥤 O produto saiu sem misturar direito (faltou tempo de misturador).'); }
+                    if (Math.abs(frac - 0.5) > 0.08 || tot < 0.7) { e.lote.bom = false; alarme('receita', `🧪 Receita errada: ${Math.round(frac * 100)} % azul e ${Math.round(100 - frac * 100)} % amarelo, ${Math.round(tot * 100)} % do tanque (o certo é 40 % de cada).`); }
+                }
+                e.saindo = true;
+                const tot = this._total(e), sai_ = Math.min(tot, this.SAIDA * s), f = (tot - sai_) / tot;
+                e.v1 *= f; e.v2 *= f;
+            }
+            if (this._total(e) <= 0.01 && e.saindo) {                  // esvaziou: fecha o lote
+                e.v1 = 0; e.v2 = 0; e.mix = 0; e.saindo = false;
+                if (e.lote && e.lote.bom && !e.alarmes.length) { e.lotes++; e.seguidos++; } else { e.ruins++; e.seguidos = 0; }
+                e.lote = null;
+                if (!e.feito && e.seguidos >= this.META) { e.feito = true; ev.cicloCompleto = true; }
+            }
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300;
+            const tq = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#2c3a3a" stroke-width="3" rx="4"/>`;
+            const valv = (x, y, aberta, rot) => `<g><path d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z" fill="${aberta ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a" stroke-width="1.5"/>
+                <text x="${x + 16}" y="${y + 4}" class="pl-rot">${rot}</text></g>`;
+            const jato = (x, y1, y2, cor, ativo) => ativo ? `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${cor}" stroke-width="6" stroke-dasharray="8 6" class="pl-fluxo"/>` : '';
+            // tanques de cima (sempre abastecidos)
+            const t1x = 40, t2x = 470, ty = 20, tw = 130, th = 70;
+            // tanque de mistura
+            const mx = 220, my = 124, mw = 200, mh = 112;
+            const tot = this._total(e), frac = tot > 0 ? e.v1 / tot : 0.5;
+            const corMix = frac < 0.5 ? mistura(AMARELO, VERDE, frac * 2) : mistura(VERDE, AZUL, (frac - 0.5) * 2);
+            const h1 = e.v1 * mh, h2 = e.v2 * mh, ht = Math.min(1, tot) * mh;
+            const camadas = `<rect x="${mx}" y="${my + mh - h1}" width="${mw}" height="${h1}" fill="${rgb(AZUL)}"/>
+                <rect x="${mx}" y="${my + mh - h1 - h2}" width="${mw}" height="${h2}" fill="${rgb(AMARELO)}"/>
+                <rect x="${mx}" y="${my + mh - ht}" width="${mw}" height="${ht}" fill="${rgb(corMix)}" opacity="${e.mix.toFixed(2)}"/>`;
+            const mot = on('Y002'), cxm = mx + mw / 2;
+            const pa = (a) => { const r = 34, rad = (a * Math.PI) / 180; return `<line x1="${cxm - r * Math.cos(rad)}" y1="${my + mh - 30 + 6 * Math.sin(rad)}" x2="${cxm + r * Math.cos(rad)}" y2="${my + mh - 30 - 6 * Math.sin(rad)}" stroke="#2c3a3a" stroke-width="5" stroke-linecap="round"/>`; };
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Misturador: tanque ${Math.round(tot * 100)} % cheio, ${Math.round(e.mix * 100)} % misturado">
+              <rect x="${t1x}" y="${ty + 10}" width="${tw}" height="${th - 10}" fill="${rgb(AZUL)}"/>${tq(t1x, ty, tw, th)}
+              <text x="${t1x + tw / 2}" y="${ty + 50}" text-anchor="middle" class="pl-tit" fill="#fff" style="fill:#fff">TANQUE 1</text>
+              <rect x="${t2x}" y="${ty + 10}" width="${tw}" height="${th - 10}" fill="${rgb(AMARELO)}"/>${tq(t2x, ty, tw, th)}
+              <text x="${t2x + tw / 2}" y="${ty + 50}" text-anchor="middle" class="pl-tit">TANQUE 2</text>
+              <path d="M${t1x + tw / 2} ${ty + th} L${t1x + tw / 2} 104 L${mx + 40} 104 L${mx + 40} ${my}" fill="none" stroke="#9aa9a6" stroke-width="8"/>
+              <path d="M${t2x + tw / 2} ${ty + th} L${t2x + tw / 2} 104 L${mx + mw - 40} 104 L${mx + mw - 40} ${my}" fill="none" stroke="#9aa9a6" stroke-width="8"/>
+              ${jato(mx + 40, my, my + mh - h1 - h2, rgb(AZUL), on('Y000') && !e.falhas.v1)}
+              ${jato(mx + mw - 40, my, my + mh - h1 - h2, rgb(AMARELO), on('Y001'))}
+              ${valv(t1x + tw / 2, 98, on('Y000'), 'Y000')}
+              ${valv(t2x + tw / 2, 98, on('Y001'), 'Y001')}
+              ${camadas}
+              ${tq(mx, my, mw, mh)}
+              <line x1="${cxm}" y1="${my - 22}" x2="${cxm}" y2="${my + mh - 30}" stroke="#2c3a3a" stroke-width="4"/>
+              ${pa(e.ang)}${pa(e.ang + 90)}
+              <g transform="translate(${cxm - 40},${my - 44})"><rect width="80" height="26" rx="5" fill="${mot ? '#d9f6c0' : '#fff'}" stroke="${mot ? '#1f9d55' : '#2c3a3a'}" stroke-width="${mot ? 3 : 1.5}"/>
+                <text x="40" y="18" text-anchor="middle" class="pl-rot">Y002 motor</text></g>
+              <text x="${mx - 8}" y="${my + 20}" text-anchor="end" class="pl-rot">${Math.round(tot * 100)} % cheio</text>
+              <text x="${mx - 8}" y="${my + 38}" text-anchor="end" class="pl-rot">${Math.round(e.mix * 100)} % misturado</text>
+              <circle cx="${mx + 14}" cy="${my + mh - 8}" r="6" fill="${on('X001') ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a"/>
+              <text x="${mx - 8}" y="${my + mh - 4}" text-anchor="end" class="pl-rot">X001 vazio</text>
+              <path d="M${cxm} ${my + mh} L${cxm} ${my + mh + 20} L${mx + mw + 60} ${my + mh + 20}" fill="none" stroke="#9aa9a6" stroke-width="8"/>
+              ${valv(cxm + 40, my + mh + 20, on('Y003'), '')}
+              <text x="${cxm + 40}" y="${my + mh + 40}" text-anchor="middle" class="pl-rot">Y003 saída</text>
+              <path d="M${mx + mw + 38} ${H - 30} L${mx + mw + 42} ${H - 4} L${mx + mw + 78} ${H - 4} L${mx + mw + 82} ${H - 30}" fill="#f4f7f6" stroke="#2c3a3a" stroke-width="2"/>
+              <text x="${mx + mw + 90}" y="${H - 10}" class="pl-rot">produto</text>
+              ${jato(mx + mw + 60, my + mh + 24, H - 8, rgb(corMix), on('Y003') && tot > 0.01)}
+              <text x="${mx + mw + 80}" y="${my + 40}" class="pl-rot">lotes bons</text>
+              <text x="${mx + mw + 80}" y="${my + 62}" class="pl-tit">${e.lotes} ✓${e.ruins ? ` · ${e.ruins} ✗` : ''}</text>
+            </svg>`;
+        }
+    };
+
+    const LISTA = [portao, caixa, esteira, misturador];
     const porId = (id) => LISTA.find((p) => p.id === id) || null;
 
     return { LISTA, porId, escX };

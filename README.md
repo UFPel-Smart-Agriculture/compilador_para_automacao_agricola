@@ -19,8 +19,9 @@ compatível com a família FX3U. Roda no navegador, sem instalar nada (HTML + CS
   antigos); exportar a lista em `.txt`; imprimir ladder e lista.
 - **Exemplos prontos**: partida com selo, SET/RST, liga com atraso, pisca-pisca, contador de peças, semáforo.
 - **Plantas virtuais**: o programa comanda uma máquina animada — portão elétrico (motor, fins de curso, fotocélula,
-  sinaleiro) caixa d'água (bomba, boias de nível alto e baixo, torneira) e esteira separadora de peças metálicas e não
-  metálicas (sensores indutivo e capacitivo, dois atuadores); a cena aciona os sensores sozinha e acusa
+  sinaleiro) caixa d'água (bomba, boias de nível alto e baixo, torneira) esteira separadora de peças metálicas e não
+  metálicas (sensores indutivo e capacitivo, dois atuadores) e misturador de líquidos (duas válvulas, misturador e
+  saída, com receita temporizada); a cena aciona os sensores sozinha e acusa
   erros como motor nos dois sentidos, batida no carro, transbordo ou bomba ligando e desligando sem parar.
 - **Missões e medalhas** (mesmo padrão do Apoio à Escrita de Patentes).
 - Atalhos de teclado: F5 NA, F6 NF, F7 bobina, F8 temporizador, F9 fio, Shift+F9 vertical, F3 simular, Ctrl+Z/Y.
@@ -64,7 +65,7 @@ tools/verificar_interface.py   Playwright: etapas, edição, simulação, arquiv
 tools/espiao_serial.py         captura da porta serial entre o software de programação e o CLP
 tools/gravador_fx.py           gravador experimental do programa no CLP (fase 3; usar só no CLP reserva)
 tools/verificar_gravador.py    Playwright: tela "Gravar no CLP" com uma porta serial falsa
-tools/verificar_plantas.py     Playwright: aba Plantas virtuais (portão, caixa d'água e esteira)
+tools/verificar_plantas.py     Playwright: aba Plantas virtuais (portão, caixa d'água, esteira e misturador)
 ```
 
 ## Testes

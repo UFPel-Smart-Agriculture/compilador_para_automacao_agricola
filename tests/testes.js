@@ -443,6 +443,35 @@ teste('Planta esteira: sem atuadores as peças caem no chão; trocando os sensor
     igual(CF.gerar(L.compilar(EX.projeto('esteira'))).completo, true, 'o exemplo da esteira pode ser gravado no CLP');
 });
 
+teste('Planta misturador: o exemplo faz a receita (5 s + 5 s, mistura 10 s, esvazia) e 3 lotes bons cumprem a missão', () => {
+    const aperta = (t, s) => S.entrada(s, 'X000', [0, 30000, 60000].some((a) => t >= a && t < a + 200));
+    const r = rodarPlanta(EX.projeto('misturador'), 'misturador', 90000, aperta, 50);
+    igual(r.e.alarmes, []);
+    igual([r.e.lotes, r.e.ruins], [3, 0], 'lotes');
+    igual(r.eventos.filter((x) => x === true).length, 1, 'missão uma vez');
+    // meio da receita: aos 7 s a válvula 2 está aberta e o tanque tem ~40 % de azul
+    const r2 = rodarPlanta(EX.projeto('misturador'), 'misturador', 7000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(S.ler(r2.s, 'Y001') && !S.ler(r2.s, 'Y000') && Math.abs(r2.e.v1 - 0.4) < 0.03, 'passo 2: ' + r2.e.v1);
+    const r3 = rodarPlanta(EX.projeto('misturador'), 'misturador', 15000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(S.ler(r3.s, 'Y002') && r3.e.mix > 0.3, 'passo 3 misturando: ' + r3.e.mix);
+});
+
+teste('Planta misturador: tempo errado dá receita errada; sem misturar avisa; válvula entupida', () => {
+    const p = EX.projeto('misturador');
+    p.degraus[6].linhas[0][L.NC - 1].k = 30;                 // T1 = 3 s
+    const r = rodarPlanta(p, 'misturador', 30000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(r.e.alarmes.some((a) => a.id === 'receita') && r.e.ruins === 1, 'receita errada');
+    const p2 = EX.projeto('misturador');
+    p2.degraus[10].linhas[0][L.NC - 1].k = 20;               // mistura só 2 s
+    const r2 = rodarPlanta(p2, 'misturador', 25000, (t, s) => S.entrada(s, 'X000', t < 200), 50);
+    ok(r2.e.alarmes.some((a) => a.id === 'semMexer'), 'sem misturar');
+    const r3 = rodarPlanta(EX.projeto('misturador'), 'misturador', 30000, (t, s, e) => { e.falhas.v1 = true; S.entrada(s, 'X000', t < 200); }, 50);
+    ok(r3.e.alarmes.some((a) => a.id === 'receita'), 'entupida → receita errada');
+    const def = PL.porId('misturador');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('misturador'))).completo, true, 'o exemplo do misturador pode ser gravado no CLP');
+});
+
 // ---------------------------------------------------------------- execução
 async function executar(saida) {
     let falhas = 0;
