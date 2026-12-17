@@ -117,6 +117,17 @@ const Exemplos = (() => {
             ]
         },
         {
+            id: 'esteira', icone: '🏭', nome: 'Esteira separadora (planta virtual)', planta: 'esteira',
+            descricao: 'X000 liga e X001 para a esteira (Y000), com selo. O sensor indutivo X002 (só vê metal) aciona o atuador Y001 e o capacitivo X003 (vê qualquer peça; as metálicas já saíram antes) aciona o atuador Y002. Teste na aba "Plantas virtuais".',
+            pulso: true,
+            rotulos: { X000: 'Botão liga', X001: 'Botão para', X002: 'Sensor indutivo', X003: 'Sensor capacitivo', Y000: 'Motor esteira', Y001: 'Atuador metálicas', Y002: 'Atuador não metálicas' },
+            degraus: [
+                { com: 'Liga e para a esteira (selo)', l: [{ c: ['NA X0', 'NF X1'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] },
+                { com: 'Indutivo viu metal no atuador 1: empurra para a caixa de metálicas', l: [{ c: ['NA X2'], s: 'OUT Y1' }] },
+                { com: 'Capacitivo viu peça no atuador 2 (só sobram não metálicas): empurra', l: [{ c: ['NA X3'], s: 'OUT Y2' }] }
+            ]
+        },
+        {
             id: 'semaforo', icone: '🚦', nome: 'Semáforo',
             descricao: 'Verde 5 s, amarelo 2 s, vermelho 5 s, em ciclo, enquanto a chave X000 estiver ligada. Três temporizadores em cascata.',
             pulso: false,

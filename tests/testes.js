@@ -418,6 +418,31 @@ teste("Planta caixa d'água: sem selo dá liga-desliga; boia alta travada transb
     igual(CF.gerar(L.compilar(EX.projeto('caixa'))).completo, true, 'o exemplo da caixa pode ser gravado no CLP');
 });
 
+teste('Planta esteira: o exemplo separa metálicas e não metálicas sem erro e cumpre a missão', () => {
+    const r = rodarPlanta(EX.projeto('esteira'), 'esteira', 40000, (t, s) => {
+        S.entrada(s, 'X000', t >= 0 && t < 200);
+    });
+    igual(r.e.alarmes, []);
+    ok(r.e.caixa.metal[0] >= 5 && r.e.caixa.plastico[0] >= 5, 'separou: ' + JSON.stringify(r.e.caixa));
+    igual([r.e.caixa.metal[1], r.e.caixa.plastico[1], r.e.chao], [0, 0, 0], 'sem erro nem peça no chão');
+    igual(r.eventos, [true], 'missão uma vez');
+    // botão para: a esteira para e as peças ficam paradas
+    const r2 = rodarPlanta(EX.projeto('esteira'), 'esteira', 6000, (t, s) => { S.entrada(s, 'X000', t < 200); S.entrada(s, 'X001', t >= 3000 && t < 3200); });
+    const xs = r2.e.pecas.map((p) => p.x);
+    ok(!S.ler(r2.s, 'Y000') && xs.length > 0, 'parou');
+});
+
+teste('Planta esteira: sem atuadores as peças caem no chão; trocando os sensores, caixa errada; indutivo queimado', () => {
+    const so = proj({ l: [{ c: ['NA X0', 'NF X1'], s: 'OUT Y0' }, { c: ['NA Y0'] }], v: [[0, 0]] });
+    const r = rodarPlanta(so, 'esteira', 12000, (t, s) => S.entrada(s, 'X000', t < 200));
+    ok(r.e.chao > 0 && r.e.alarmes.some((a) => a.id === 'chao'), 'caiu no chão');
+    const r2 = rodarPlanta(EX.projeto('esteira'), 'esteira', 20000, (t, s, e) => { e.falhas.ind = true; S.entrada(s, 'X000', t < 200); });
+    ok(r2.e.caixa.plastico[1] > 0 && r2.e.alarmes.some((a) => a.id === 'errada'), 'metálica na caixa errada');
+    const def = PL.porId('esteira');
+    ok(def.desenhar(def.novo(), () => false).startsWith('<svg'), 'svg');
+    igual(CF.gerar(L.compilar(EX.projeto('esteira'))).completo, true, 'o exemplo da esteira pode ser gravado no CLP');
+});
+
 // ---------------------------------------------------------------- execução
 async function executar(saida) {
     let falhas = 0;

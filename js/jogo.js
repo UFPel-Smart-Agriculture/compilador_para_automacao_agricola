@@ -34,6 +34,7 @@ const Jogo = (() => {
         { id: 'salvar', icone: '💾', nome: 'Trabalho guardado', bonus: 10, texto: 'Salvar o projeto em arquivo.', dica: 'Use "💾 Salvar projeto" no menu lateral.', feita: (f) => f.salvou },
         { id: 'portao', icone: '🚪', nome: 'Portão sem acidente', bonus: 25, texto: 'Na planta virtual do portão, abrir e fechar o portão inteiro sem nenhum alarme.', dica: 'Aba "Plantas virtuais": carregue o exemplo, simule e use os botões abrir e fechar.', feita: (f) => f.portao },
         { id: 'caixa', icone: '💧', nome: 'Caixa sempre com água', bonus: 25, texto: "Na planta da caixa d'água, a bomba ligar no nível baixo e desligar no alto, sem nenhum alarme.", dica: 'Aba "Plantas virtuais": escolha a caixa, carregue o exemplo, simule e deixe a torneira aberta.', feita: (f) => f.caixa },
+        { id: 'esteira', icone: '🏭', nome: 'Separador sem erro', bonus: 25, texto: 'Na esteira separadora, mandar 5 peças metálicas e 5 não metálicas para as caixas certas, sem nenhum alarme.', dica: 'Aba "Plantas virtuais": escolha a esteira, carregue o exemplo, simule e aperte X000 (liga).', feita: (f) => f.esteira },
         { id: 'grande', icone: '🏗️', nome: 'Programa de verdade', bonus: 30, texto: 'Ter um programa com 5 ou mais degraus, sem erros, feito por você.', dica: 'Monte, por exemplo, um semáforo ou uma partida estrela-triângulo.', feita: (f) => f.grande }
     ];
 

@@ -242,7 +242,141 @@ const Plantas = (() => {
         }
     };
 
-    const LISTA = [portao, caixa];
+    // ------------------------------------------------------------ esteira separadora (vista de cima)
+    // Peça entra pelo alimentador. No atuador 1, o sensor INDUTIVO só vê metal → empurra para a caixa de metálicas.
+    // No atuador 2, o sensor CAPACITIVO vê qualquer peça (as metálicas já saíram) → empurra para a caixa de não metálicas.
+    const esteira = {
+        id: 'esteira',
+        icone: '🏭',
+        nome: 'Esteira separadora',
+        descricao: 'Esteira que separa peças metálicas e não metálicas: sensor indutivo (só vê metal) no atuador 1 e sensor capacitivo (vê qualquer peça) no atuador 2. A peça leva 5 s de ponta a ponta.',
+        exemplo: 'esteira',
+        dicaSim: 'Simulando: aperte X000 (liga) para a esteira andar e X001 (para) para parar. As peças entram sozinhas.',
+        io: [
+            { op: 'X000', nome: 'Botão LIGA', tipo: 'botao' },
+            { op: 'X001', nome: 'Botão PARA', tipo: 'botao' },
+            { op: 'X002', nome: 'Sensor indutivo no atuador 1 (só metal)', tipo: 'sensor' },
+            { op: 'X003', nome: 'Sensor capacitivo no atuador 2 (qualquer peça)', tipo: 'sensor' },
+            { op: 'Y000', nome: 'Motor da esteira', tipo: 'saida' },
+            { op: 'Y001', nome: 'Atuador 1 (empurra metálicas)', tipo: 'saida' },
+            { op: 'Y002', nome: 'Atuador 2 (empurra não metálicas)', tipo: 'saida' }
+        ],
+        falhas: [
+            { id: 'ind', nome: 'Sensor indutivo (X002) queimado: nunca detecta' },
+            { id: 'cap', nome: 'Sensor capacitivo (X003) sujo: fica sempre ligado' }
+        ],
+        desafios: [
+            'Com o exemplo: separe 5 peças de cada tipo sem erro (missão).',
+            'Ligue a falha do sensor indutivo. Para onde vão as peças metálicas? Por quê?',
+            'Conte as peças de cada caixa com contadores (C0 e C1) e pare a esteira quando uma caixa tiver 10 peças.'
+        ],
+        VEL: 0.2,                 // fração da esteira por segundo
+        A1: 0.55, A2: 0.78,       // posição dos atuadores (fração da esteira)
+        JANELA: 0.035,            // o sensor vê a peça a até esta distância do atuador
+        EMPURRA: 0.05,            // o atuador pega a peça a até esta distância
+        ESPACO: 0.24,             // distância entre peças que entram
+        META: 5,                  // peças certas de cada tipo para a missão
+
+        novo() {
+            return { pecas: [], semente: 7, alimentador: true, ext1: 0, ext2: 0, caixa: { metal: [0, 0], plastico: [0, 0] }, chao: 0,
+                alarmes: [], falhas: {}, feito: false, rodando: false };
+        },
+
+        _perto(e, pos, tipo) { return e.pecas.some((p) => Math.abs(p.x - pos) <= this.JANELA && (!tipo || p.tipo === tipo)); },
+
+        sensores(e) {
+            return {
+                X002: !e.falhas.ind && this._perto(e, this.A1, 'metal'),
+                X003: !!e.falhas.cap || this._perto(e, this.A2)
+            };
+        },
+
+        extras(e) {
+            return [{ id: 'alimentador', icone: '📦', rotulo: e.alimentador ? 'Parar de pôr peças' : 'Voltar a pôr peças', on: !!e.alimentador, titulo: 'Liga ou desliga o alimentador de peças no começo da esteira' }];
+        },
+        alternar(e, id) { if (id === 'alimentador') e.alimentador = !e.alimentador; return null; },
+
+        /** Sorteio reprodutível (mesma sequência a cada reinício): ~metade metálicas. */
+        _sorteia(e) { e.semente = (e.semente * 1103515245 + 12345) % 2147483648; return (e.semente >> 16) % 2 ? 'metal' : 'plastico'; },
+
+        passo(e, y, dt) {
+            const s = dt / 1000, ev = {};
+            const alarme = (id, texto) => { if (!e.alarmes.some((a) => a.id === id)) e.alarmes.push({ id, texto }); };
+            const anda = y('Y000');
+            e.rodando = anda;
+            // atuadores: avançam/recuam em 0,2 s
+            e.ext1 = Math.max(0, Math.min(1, e.ext1 + (y('Y001') ? 5 : -5) * s));
+            e.ext2 = Math.max(0, Math.min(1, e.ext2 + (y('Y002') ? 5 : -5) * s));
+            if (anda) {
+                e.pecas.forEach((p) => { p.x += this.VEL * s; });
+                const ultima = e.pecas.reduce((m, p) => Math.min(m, p.x), 1);
+                if (e.alimentador && (!e.pecas.length || ultima >= this.ESPACO)) e.pecas.push({ x: 0, tipo: this._sorteia(e) });
+            }
+            const empurra = (ext, pos, caixa) => {
+                if (ext < 0.8) return;
+                e.pecas = e.pecas.filter((p) => {
+                    if (Math.abs(p.x - pos) > this.EMPURRA) return true;
+                    const certa = p.tipo === caixa;
+                    e.caixa[caixa][certa ? 0 : 1]++;
+                    if (!certa) alarme('errada', caixa === 'metal' ? '❌ Uma peça NÃO metálica caiu na caixa de metálicas.' : '❌ Uma peça METÁLICA caiu na caixa de não metálicas.');
+                    return false;
+                });
+            };
+            empurra(e.ext1, this.A1, 'metal');
+            empurra(e.ext2, this.A2, 'plastico');
+            const antes = e.pecas.length;
+            e.pecas = e.pecas.filter((p) => p.x < 1);
+            if (e.pecas.length < antes) { e.chao += antes - e.pecas.length; alarme('chao', '🧺 Peça passou direto e caiu no fim da esteira: nenhum atuador empurrou.'); }
+            if (!e.feito && e.caixa.metal[0] >= this.META && e.caixa.plastico[0] >= this.META) { e.feito = true; ev.cicloCompleto = !e.alarmes.length; }
+            return ev;
+        },
+
+        desenhar(e, on) {
+            const W = 640, H = 300, x0 = 40, L = 520, yb = 130, hb = 56;   // esteira de x0 a x0+L, faixa yb..yb+hb
+            const px = (f) => x0 + f * L;
+            const anda = on('Y000');
+            const peca = (p) => p.tipo === 'metal'
+                ? `<rect x="${px(p.x) - 13}" y="${yb + 15}" width="26" height="26" rx="3" fill="#8f9ea3" stroke="#4d5b60" stroke-width="2"/><line x1="${px(p.x) - 8}" y1="${yb + 20}" x2="${px(p.x) + 4}" y2="${yb + 20}" stroke="#e8eef0" stroke-width="2"/>`
+                : `<circle cx="${px(p.x)}" cy="${yb + 28}" r="13" fill="#f08a3c" stroke="#a24f12" stroke-width="2"/>`;
+            const atuador = (f, ext, rot, ligado) => `<g>
+                <rect x="${px(f) - 16}" y="24" width="32" height="48" rx="4" fill="${ligado ? '#d9f6c0' : '#fff'}" stroke="${ligado ? '#1f9d55' : '#2c3a3a'}" stroke-width="2"/>
+                <rect x="${px(f) - 4}" y="72" width="8" height="${8 + ext * 58}" fill="#6b7a7f"/>
+                <rect x="${px(f) - 18}" y="${78 + ext * 58}" width="36" height="8" rx="2" fill="#2c3a3a"/>
+                <text x="${px(f)}" y="16" text-anchor="middle" class="pl-rot">${rot}</text></g>`;
+            const sensor = (f, ativo, rot) => `<g><circle cx="${px(f) + 30}" cy="${yb - 10}" r="8" fill="${ativo ? '#a8e156' : '#d4dbd9'}" stroke="#2c3a3a"/>
+                <text x="${px(f) + 42}" y="${yb - 6}" class="pl-rot">${rot}</text></g>`;
+            const caixa = (f, rot, c) => `<g><rect x="${px(f) - 40}" y="226" width="80" height="44" rx="4" fill="#f4f7f6" stroke="#2c3a3a" stroke-width="2"/>
+                <text x="${px(f)}" y="244" text-anchor="middle" class="pl-rot">${rot}</text>
+                <text x="${px(f)}" y="262" text-anchor="middle" class="pl-tit">${c[0]} ✓${c[1] ? ` · ${c[1]} ✗` : ''}</text></g>`;
+            const rolos = [];
+            for (let i = 0; i <= 13; i++) rolos.push(`<line x1="${x0 + i * 40}" y1="${yb}" x2="${x0 + i * 40}" y2="${yb + hb}" stroke="#55615f" stroke-width="2"/>`);
+            return `<svg class="planta-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Esteira separadora: ${e.caixa.metal[0]} metálicas e ${e.caixa.plastico[0]} não metálicas separadas">
+              <rect x="${x0}" y="${yb}" width="${L}" height="${hb}" fill="#3d4947"/>
+              <g${anda ? ' class="pl-esteira"' : ''}><line x1="${x0}" y1="${yb + hb / 2}" x2="${x0 + L}" y2="${yb + hb / 2}" stroke="#6f7c7a" stroke-width="${hb - 6}" stroke-dasharray="4 16"/></g>
+              ${rolos.join('')}
+              <rect x="${x0 - 30}" y="${yb - 6}" width="44" height="${hb + 12}" rx="4" fill="#c9d4d1" stroke="#2c3a3a"/>
+              <text x="${x0 - 8}" y="${yb + hb + 26}" text-anchor="middle" class="pl-rot">entrada</text>
+              <text x="${x0 + L + 30}" y="${yb + 24}" text-anchor="middle" class="pl-rot">chão</text>
+              <text x="${x0 + L + 30}" y="${yb + 42}" text-anchor="middle" class="pl-tit">${e.chao}</text>
+              ${e.pecas.map(peca).join('')}
+              ${atuador(this.A1, e.ext1, 'Y001 metálicas', on('Y001'))}
+              ${atuador(this.A2, e.ext2, 'Y002 não metálicas', on('Y002'))}
+              ${sensor(this.A1, on('X002'), 'X002 IND')}
+              ${sensor(this.A2, on('X003'), 'X003 CAP')}
+              ${caixa(this.A1, 'metálicas', e.caixa.metal)}
+              ${caixa(this.A2, 'não metálicas', e.caixa.plastico)}
+              <g transform="translate(40,226)">
+                <rect width="120" height="44" rx="6" fill="${anda ? '#d9f6c0' : '#fff'}" stroke="${anda ? '#1f9d55' : '#2c3a3a'}" stroke-width="${anda ? 3 : 1.5}"/>
+                <text x="60" y="20" text-anchor="middle" class="pl-tit">MOTOR Y000</text>
+                <text x="60" y="36" text-anchor="middle" class="pl-rot">${anda ? 'esteira andando' : 'parada'}</text>
+              </g>
+              <g transform="translate(40,20)"><rect width="26" height="26" rx="3" fill="#8f9ea3" stroke="#4d5b60" stroke-width="2"/><text x="32" y="17" class="pl-rot">metálica</text>
+                <circle cx="13" cy="50" r="13" fill="#f08a3c" stroke="#a24f12" stroke-width="2"/><text x="32" y="54" class="pl-rot">não metálica</text></g>
+            </svg>`;
+        }
+    };
+
+    const LISTA = [portao, caixa, esteira];
     const porId = (id) => LISTA.find((p) => p.id === id) || null;
 
     return { LISTA, porId, escX };

@@ -60,6 +60,18 @@ with sync_playwright() as p:
     checar(pg.inner_text('#pl-alarmes').strip() == '', 'caixa sem alarmes com o exemplo')
     pg.screenshot(path='/tmp/caixa.png')
     pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    # ---- esteira separadora
+    pg.click('[data-acao="pl-usar"][data-planta="esteira"]'); pg.wait_for_timeout(200)
+    pg.click('[data-acao="pl-exemplo"]'); pg.wait_for_timeout(200)
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
+    segurar(pg, 'X000'); pg.wait_for_timeout(9000)
+    cx = pg.evaluate("App.pl.e.caixa")
+    checar(cx['metal'][0] + cx['plastico'][0] >= 2 and cx['metal'][1] + cx['plastico'][1] == 0, f'esteira separando ({cx})')
+    checar(pg.inner_text('#pl-alarmes').strip() == '', 'esteira sem alarmes com o exemplo')
+    pg.screenshot(path='/tmp/esteira.png')
+    segurar(pg, 'X001'); pg.wait_for_timeout(300)
+    checar('parada' in pg.inner_html('#pl-cena'), 'X001 para a esteira')
+    pg.click('#btn-simular-pl'); pg.wait_for_timeout(200)
     for w in [360, 768, 1024, 1920]:
         pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(100)
         sw = pg.evaluate('document.documentElement.scrollWidth'); checar(sw <= w, f'{w}px sem estouro ({sw})')

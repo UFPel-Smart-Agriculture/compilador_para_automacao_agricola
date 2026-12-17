@@ -93,7 +93,11 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
    lâmpada de nível baixo Y001; torneira (consumo) ligável; alarmes de transbordo, caixa seca e liga-desliga da bomba
    (programa sem selo); falhas de boia travada; exemplo com selo e missão "Caixa sempre com água".
    Botões extras das plantas viraram genéricos (extras/alternar) — o carro do portão também.
-24 [futuro] Outras plantas: esteira com contagem de peças, misturador com tempo.
+24 [resolvido 16/12/2026] Planta esteira separadora (vista de cima): botões X000 liga / X001 para, motor Y000;
+   sensor indutivo X002 no atuador 1 (só metal) e capacitivo X003 no atuador 2 (qualquer peça); atuadores Y001
+   (metálicas) e Y002 (não metálicas); alimentador automático (sequência fixa, ~metade metálicas); contagem nas caixas
+   e no chão; alarmes de caixa errada e peça no chão; falhas de sensor; exemplo e missão "Separador sem erro".
+25 [futuro] Outras plantas: misturador com tempo, semáforo de cruzamento, elevador de carga.
 
 === QA — RODADA 1 (02/12/2026)
 - node tests/testes.js: 18 de 18 testes passaram (tradução, simulador, exemplos, importação de arquivo antigo, jogo).
@@ -146,3 +150,6 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
   gera código completo). verificar_plantas (portão + caixa), verificar_interface e verificar_gravador: 0 falhas.
 - Teste real (16/12/2026, Ádamo de Sousa Araújo): gravação pelo navegador (⬇ Gravar no CLP, Web Serial) num FX3U-24MR
   clone funcionou — programa gravado corretamente no CLP. Primeira confirmação em hardware do gravador (fase 3).
+- Rodada 5d (16/12/2026): esteira separadora — node 39 de 39 (2 novos: exemplo separa 5+5 sem erro e cumpre a
+  missão; X001 para; só motor → peças no chão; indutivo queimado → metálica na caixa errada; código completo para o
+  CLP). verificar_plantas (portão, caixa, esteira), verificar_interface e verificar_gravador: 0 falhas.
