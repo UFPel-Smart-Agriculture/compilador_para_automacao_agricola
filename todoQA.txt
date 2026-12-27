@@ -180,3 +180,6 @@ Atualizado em 02/12/2026 (versão 1). Os números são fixos (servem de referên
 - Rodada 5g (16/12/2026): recebimento de grãos — node 47 de 47 (2 novos: ciclo completo ~48 s, saída 13,0 %,
   4 % de impurezas, T máx ~70 °C; ordem errada embucha, termostato quebrado dá fogo, descarregar a 70 °C sai úmido).
   verificar_plantas (7 plantas), verificar_interface e verificar_gravador: 0 falhas.
+
+[resolvido — 27/12/2026] Curadoria de dez/2026: ícones SVG (Lucide) no lugar dos emojis em toda a tela, trocados na hora por js/icones.js; campos editáveis não são tocados, inclusive nos desenhos das plantas; link de volta à Central de Aplicativos (da organização) no menu lateral.
+   QA: 47 testes ok; 7 telas e as plantas virtuais conferidas.
